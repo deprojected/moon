@@ -4,15 +4,14 @@ import { PCFSoftShadowMap } from 'three';
 
 import { ISceneProps } from '../types/ISceneProps';
 import ControlsComponent from './ControlsComponent';
-import GlobeComponent from './GlobeComponent';
-import SunCompoment from './SunCompoment';
+import MoonComponent from './MoonComponent';
 
 
 export const ID_CANVAS = 'dashcanvas';
 
 const SceneComponent = (props: ISceneProps) => {
 
-  const { controls, globe, sun, moonView } = { ...props };
+  const { controls, globe, sun, moonView, exaggeration } = { ...props };
   const canvasRef = createRef<HTMLCanvasElement>();
 
   useEffect(() => {
@@ -46,9 +45,8 @@ const SceneComponent = (props: ISceneProps) => {
       camera={{ fov: 2.50, near: 0.1, far: 200 }}
     >
 
-      <GlobeComponent {...globe} moonView={moonView} />
+      <MoonComponent {...globe} {...sun} moonView={moonView} exaggeration={exaggeration} />
       <ControlsComponent {...controls} />
-      <SunCompoment {...sun} moonView={moonView} />
 
       {/* <axesHelper /> */}
       {/* <gridHelper scale={3} /> */}

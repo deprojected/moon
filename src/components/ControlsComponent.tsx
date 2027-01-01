@@ -1,9 +1,9 @@
 import { useFrame, useThree } from '@react-three/fiber';
 // // @ts-expect-error no declaration
 // import { N8AOPostPass } from "n8ao";
-import { DepthOfFieldEffect, EffectComposer, EffectPass, Pass, RenderPass, SMAAEffect, SMAAPreset } from "postprocessing";
+import { EffectComposer, EffectPass, RenderPass, SMAAEffect, SMAAPreset } from "postprocessing";
 import { useEffect, useRef } from 'react';
-import { Object3D, Vector2, Vector3 } from 'three';
+import { HalfFloatType, Object3D, Vector2, Vector3 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/Addons.js';
 import { IControlsProps } from '../types/IControlsProps';
 import { ScreenshotUtil } from '../utils/ScreenshotUtil';
@@ -24,7 +24,6 @@ const ControlsComponent = (props: IControlsProps) => {
   const pointerDownRef = useRef<Vector2>();
 
   const effectComposerRef = useRef<EffectComposer>();
-  const effectPassDofRef = useRef<Pass>();
 
   const handlePointerDown = (e: MouseEvent) => {
     if (e.target && (e.target as HTMLElement).id === ID_CANVAS) {
@@ -84,19 +83,15 @@ const ControlsComponent = (props: IControlsProps) => {
     window.addEventListener('wheel', handlePointerUp);
     window.addEventListener('keyup', handleKeyUp);
 
-    effectComposerRef.current = new EffectComposer(gl);
-
-    effectPassDofRef.current = new EffectPass(camera, new DepthOfFieldEffect(camera, {
-      worldFocusDistance: 98.25,
-      worldFocusRange: 85,
-      bokehScale: 3
-    }));
+    effectComposerRef.current = new EffectComposer(gl, {
+      // 8 bits show steps in the dark ground along the edge of the shadow
+      frameBufferType: HalfFloatType
+    });
 
     effectComposerRef.current.addPass(new RenderPass(scene, camera));
     effectComposerRef.current.addPass(new EffectPass(camera, new SMAAEffect({
       preset: SMAAPreset.ULTRA
     })));
-    // effectComposerRef.current.addPass(effectPassDofRef.current);
 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -156,8 +151,6 @@ const ControlsComponent = (props: IControlsProps) => {
 
   useFrame(() => { // { gl, scene, camera }
 
-    let isMouseNav = !!pointerDownRef.current;
-
     if (pointerUpRef.current) {
 
       if (pointerDownRef.current) {
@@ -173,27 +166,11 @@ const ControlsComponent = (props: IControlsProps) => {
       }
 
       pointerUpRef.current = undefined;
-      isMouseNav = false;
       invalidate();
 
     }
 
-    if (effectComposerRef.current) {
-      if (effectPassDofRef.current) {
-        effectComposerRef.current!.removePass(effectPassDofRef.current!);
-        effectPassDofRef.current!.dispose();
-        effectPassDofRef.current = undefined;
-      }
-      if (!isMouseNav) {
-        effectPassDofRef.current = new EffectPass(camera, new DepthOfFieldEffect(camera, {
-          worldFocusDistance: 98.25, // worldFocusDistanceRef.current,
-          worldFocusRange: 82.5,
-          bokehScale: 5
-        }));
-        effectComposerRef.current!.addPass(effectPassDofRef.current);
-      }
-      effectComposerRef.current!.render();
-    }
+    effectComposerRef.current?.render();
 
     // console.log('frame complete');
 

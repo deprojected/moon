@@ -1,3 +1,4 @@
+import { IMoonMaps } from "../utils/useMoonMaps";
 import { IMoonView } from "./IMoonView";
 import { IControlsProps } from "./IControlsProps";
 import { IGlobeProps } from "./IGlobeProps";
@@ -14,7 +15,21 @@ export interface IMoonViewProps {
   moonView: IMoonView;
 }
 
-export interface ISceneProps extends IInstantProps, IMoonViewProps {
+export interface IReliefProps {
+  /**
+   * how many times higher than in reality the elevation is drawn
+   */
+  exaggeration: number;
+}
+
+export interface IMapsProps {
+  /**
+   * undefined until they are loaded
+   */
+  maps: IMoonMaps | undefined;
+}
+
+export interface ISceneProps extends IInstantProps, IMoonViewProps, IReliefProps {
   controls: IControlsProps;
   sun: ISunProps;
   globe: IGlobeProps;
