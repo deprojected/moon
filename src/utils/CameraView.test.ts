@@ -14,13 +14,13 @@ describe('CameraView', () => {
     it('starts at the observer', () => {
         const { camera, view } = create();
         expect(camera.position.toArray()).toEqual([-100, 0, 0]);
-        expect(view.getState()).toEqual({ azimuth: 0, elevation: 0, home: true });
+        expect(view.getState()).toEqual({ azimuth: 0, elevation: 0, home: true, turned: false });
     });
 
     it.each([[30, 20], [-120, -60], [180, 0], [90, 89]])('reports the angles set, %d and %d', (azimuth, elevation) => {
         const { camera, view } = create();
         view.setAngles({ azimuth, elevation });
-        expect(view.getState()).toEqual({ azimuth, elevation, home: false });
+        expect(view.getState()).toEqual({ azimuth, elevation, home: false, turned: true });
         expect(camera.position.length()).toBeCloseTo(100, 6);
     });
 
@@ -40,7 +40,7 @@ describe('CameraView', () => {
         const { camera, view } = create();
         camera.position.set(-60, 0, 0);
         view.update();
-        expect(view.getState()).toEqual({ azimuth: 0, elevation: 0, home: false });
+        expect(view.getState()).toEqual({ azimuth: 0, elevation: 0, home: false, turned: false });
     });
 
     it('tells its listeners about changes only', () => {

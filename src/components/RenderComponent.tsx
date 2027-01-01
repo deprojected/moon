@@ -14,9 +14,9 @@ import { VideoUtil } from '../utils/VideoUtil';
 
 export interface IRenderProps {
   /**
-   * shown on the picture, i.e. 48.21° N, 16.36° E
+   * shown on the picture, i.e. 48.21° N, 16.36° E, undefined while the moon is not shown as seen from there
    */
-  place: string;
+  place: string | undefined;
   /**
    * whether the maria are named
    */

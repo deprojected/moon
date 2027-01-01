@@ -25,7 +25,8 @@ function App() {
   const [instant, setInstant] = useState<number>(() => Date.now());
   const [settings, setSettings] = useState<ISettings>(() => SettingsUtil.load());
   const [cameraView] = useState(() => new CameraView());
-  const { home } = useSyncExternalStore(cameraView.subscribe, cameraView.getState);
+  const home = useSyncExternalStore(cameraView.subscribe, () => cameraView.getState().home);
+  const turned = useSyncExternalStore(cameraView.subscribe, () => cameraView.getState().turned);
   const captureRef = useRef<ICaptureApi | undefined>(undefined);
 
   const phone = useMediaQuery(PHONE_QUERY, { noSsr: true });
@@ -84,7 +85,7 @@ function App() {
         exaggeration={exaggeration}
         inset={inset}
         cameraView={cameraView}
-        render={{ place: EarthUtil.toText(observer.lat, observer.lon), names, labelStyle, frame: size, captureRef, handleInstant: setInstant }}
+        render={{ place: turned ? undefined : EarthUtil.toText(observer.lat, observer.lon), names, labelStyle, frame: size, captureRef, handleInstant: setInstant }}
       />
       <PanelComponent
         tab={tab}

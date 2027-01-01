@@ -20,6 +20,10 @@ export interface ICameraState {
      * whether this is the view from the observer's place, neither turned, moved nor zoomed
      */
     home: boolean;
+    /**
+     * whether the moon is seen from another side than from the observer's place, a view only zoomed or moved is not
+     */
+    turned: boolean;
 }
 
 /**
@@ -41,7 +45,7 @@ export class CameraView {
 
     private camera?: PerspectiveCamera;
     private controls?: IControls;
-    private state: ICameraState = { azimuth: 0, elevation: 0, home: true };
+    private state: ICameraState = { azimuth: 0, elevation: 0, home: true, turned: false };
     private readonly listeners = new Set<() => void>();
 
     readonly subscribe = (listener: () => void): (() => void) => {
@@ -92,9 +96,12 @@ export class CameraView {
         const { target } = this.controls;
         const { x, y, z } = this.camera.position.clone().sub(target).normalize();
         const round = (value: number) => Math.round(value * 10) / 10 + 0; // + 0 turns -0 into 0
+        const nextAzimuth = round(Math.atan2(z, -x) / DEG);
+        const nextElevation = round(Math.asin(Math.max(-1, Math.min(1, y))) / DEG);
         const next = {
-            azimuth: round(Math.atan2(z, -x) / DEG),
-            elevation: round(Math.asin(Math.max(-1, Math.min(1, y))) / DEG),
+            azimuth: nextAzimuth,
+            elevation: nextElevation,
+            turned: nextAzimuth !== 0 || nextElevation !== 0,
             home: this.camera.position.distanceTo(HOME) < 0.01 && target.length() < 0.001
         };
         const { azimuth, elevation, home } = this.state;
