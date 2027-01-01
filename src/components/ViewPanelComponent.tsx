@@ -78,8 +78,8 @@ const ViewPanelComponent = (props: IViewPanelProps) => {
       <PaneSection title="camera" />
       <PaneRow gap="6px">
         <PaneLabel title="what is up in the picture">up</PaneLabel>
-        <PaneToggleChip label="sky" title="as the moon stands in the sky of the place" on={viewUp === 'sky'} onToggle={() => handleSettings({ viewUp: 'sky' })} />
         <PaneToggleChip label="north" title="celestial north is up, as on most maps and pictures" on={viewUp === 'north'} onToggle={() => handleSettings({ viewUp: 'north' })} />
+        <PaneToggleChip label="sky" title="as the moon stands in the sky of the place" on={viewUp === 'sky'} onToggle={() => handleSettings({ viewUp: 'sky' })} />
       </PaneRow>
       <PaneValueRow label="azimuth" title="degrees the view is turned around the moon to the side, 0 as seen from the place" unit="°" min={-180} max={180} step={0.1} decimals={1} value={azimuth} onChange={value => cameraView.setAngles({ azimuth: value })} />
       <PaneValueRow label="elevation" title="degrees the view is turned around the moon up or down, 0 as seen from the place" unit="°" min={-89.9} max={89.9} step={0.1} decimals={1} value={elevation} onChange={value => cameraView.setAngles({ elevation: value })} />

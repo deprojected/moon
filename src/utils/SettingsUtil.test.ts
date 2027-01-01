@@ -3,7 +3,7 @@ import { DEFAULT_SETTINGS, SettingsUtil } from "./SettingsUtil";
 describe('SettingsUtil', () => {
 
     it('keeps what is usable', () => {
-        const settings = { observer: { lat: -33.87, lon: 151.21, height: 0 }, viewUp: 'north', exaggeration: 2.5, names: true, labelStyle: { size: 18, color: 0x80c0ff, opacity: 0.5, lines: false }, orbit: true, size: '9:16' };
+        const settings = { observer: { lat: -33.87, lon: 151.21, height: 0 }, viewUp: 'sky', exaggeration: 2.5, names: true, labelStyle: { size: 18, color: 0x80c0ff, opacity: 0.5, lines: false }, orbit: true, size: '9:16' };
         expect(SettingsUtil.sanitize(JSON.parse(JSON.stringify(settings)))).toEqual(settings);
     });
 

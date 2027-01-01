@@ -1,7 +1,7 @@
 # moon
 
 The moon as it is seen from any place on earth at any moment, built with [React Three Fiber](https://r3f.docs.pmnd.rs/) and [three.js](https://threejs.org/).
-It shows the phase, the libration, the size and the tilt the moon has in the sky of the observer, with its relief lit by the sun.
+It shows the phase, the libration and the size the moon has for the observer, and on request its tilt in their sky, with its relief lit by the sun.
 Time ranges can be exported as MP4 videos, encoded in the browser.
 
 **Live:** https://deprojected.github.io/moon/
@@ -10,7 +10,7 @@ Time ranges can be exported as MP4 videos, encoded in the browser.
 
 - The observer's place picked on a small globe or typed as latitude and longitude, with the height of the moon above the horizon and its distance
 - Position, libration and light of the moon calculated for the place and time (via `astronomy-engine`)
-- The moon as it stands in the sky of the place, or with celestial north up
+- The moon with celestial north up, or tilted as it stands in the sky of the place
 - Relief measured by the Lunar Orbiter Laser Altimeter, with shadows, true to scale or up to 10 times higher
 - Names of the maria, with their size, color, opacity and leader lines
 - A diagram of earth, moon and sunlight in the corner of the picture, showing where the phase comes from

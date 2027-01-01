@@ -33,7 +33,7 @@ export const LABEL_SIZE_MAX = 28;
  */
 export const DEFAULT_SETTINGS: ISettings = {
     observer: { lat: 48.21, lon: 16.36, height: 170 },
-    viewUp: 'sky',
+    viewUp: 'north',
     exaggeration: ReliefUtil.EXAGGERATION_DEFAULT,
     names: false,
     labelStyle: { size: 13, color: 0xe6e6e6, opacity: 0.9, lines: true },
