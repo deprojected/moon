@@ -1,4 +1,4 @@
-import { IObserver, TViewUp } from "../types/IObserver";
+import { IObserver, TViewFrom, TViewUp } from "../types/IObserver";
 import { CaptureFrameUtil } from "./CaptureFrameUtil";
 import { ILabelStyle } from "./FrameInfoUtil";
 import { ReliefUtil } from "./ReliefUtil";
@@ -9,6 +9,7 @@ import { ReliefUtil } from "./ReliefUtil";
 export interface ISettings {
     observer: IObserver;
     viewUp: TViewUp;
+    viewFrom: TViewFrom;
     exaggeration: number;
     /**
      * whether the maria are named
@@ -34,6 +35,7 @@ export const LABEL_SIZE_MAX = 28;
 export const DEFAULT_SETTINGS: ISettings = {
     observer: { lat: 48.21, lon: 16.36, height: 170 },
     viewUp: 'north',
+    viewFrom: 'place',
     exaggeration: ReliefUtil.EXAGGERATION_DEFAULT,
     names: false,
     labelStyle: { size: 13, color: 0xe6e6e6, opacity: 0.9, lines: true },
@@ -71,13 +73,14 @@ export class SettingsUtil {
      * anything unusable is replaced by its default
      */
     static sanitize(stored: unknown): ISettings {
-        const { observer, viewUp, exaggeration, names, labelStyle, orbit, size } = (stored ?? {}) as { [K in keyof ISettings]?: unknown };
+        const { observer, viewUp, viewFrom, exaggeration, names, labelStyle, orbit, size } = (stored ?? {}) as { [K in keyof ISettings]?: unknown };
         const { lat, lon, height } = (observer ?? {}) as { [K in keyof IObserver]?: unknown };
         const label = (labelStyle ?? {}) as { [K in keyof ILabelStyle]?: unknown };
         const inRange = (value: unknown, min: number, max: number): value is number => typeof value === 'number' && value >= min && value <= max;
         return {
             observer: inRange(lat, -90, 90) && inRange(lon, -180, 180) ? { lat, lon, height: inRange(height, -500, 9000) ? height : 0 } : DEFAULT_SETTINGS.observer,
             viewUp: viewUp === 'north' || viewUp === 'sky' ? viewUp : DEFAULT_SETTINGS.viewUp,
+            viewFrom: viewFrom === 'center' ? viewFrom : DEFAULT_SETTINGS.viewFrom,
             exaggeration: inRange(exaggeration, ReliefUtil.EXAGGERATION_MIN, ReliefUtil.EXAGGERATION_MAX) ? exaggeration : DEFAULT_SETTINGS.exaggeration,
             names: names === true,
             labelStyle: {

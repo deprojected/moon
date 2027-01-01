@@ -25,7 +25,7 @@ const HelpComponent = () => (
       ['drag', 'turn the view around the moon'],
       ['scroll, pinch', 'zoom'],
       ['right drag', 'move the moon'],
-      ['crosshair', 'the button at the top: back to the view from the location']
+      ['crosshair', 'the button at the top: back to the view from earth']
     ]} />
     <PaneSection title="keys" />
     <Terms rows={[['f', 'one hour forward'], ['p', 'save the view as a picture'], ['h', 'this help']]} />
@@ -35,6 +35,11 @@ const HelpComponent = () => (
       ['Style', 'the relief, the names of the maria and the orbit diagram'],
       ['Capture', 'videos of a range of time, encoded in the browser, and the size of pictures']
     ]} />
+    <PaneSection title="daily wobble" />
+    <PaneNote>
+      The turning earth carries your location closer to the moon and to its side every day, so the moon changes its size by about 2 % and shows a little more of one edge or the other.
+      In videos of many days this looks like a wobble. Seen from the earth's center (View, camera) only the slow changes of the month are left.
+    </PaneNote>
     <PaneSection title="orbit diagram" />
     <PaneNote>
       Earth and moon from above the north pole, with the sunlight coming from the left. The moon goes around counterclockwise in a month, the yellow dot, your location, in a day.

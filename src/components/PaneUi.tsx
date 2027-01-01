@@ -143,12 +143,13 @@ export const PaneSelect = (props: SelectHTMLAttributes<HTMLSelectElement>) => (
 /**
  * a chip switched on and off, amber while on
  */
-export const PaneToggleChip = (props: { on: boolean, label: string, title?: string, onToggle: () => void }) => (
+export const PaneToggleChip = (props: { on: boolean, label: string, title?: string, disabled?: boolean, onToggle: () => void }) => (
     <Chip
         variant="outlined"
         label={props.label}
         title={props.title}
         aria-pressed={props.on}
+        disabled={props.disabled}
         onClick={props.onToggle}
         sx={props.on ? { borderColor: ACCENT, backgroundColor: 'rgba(230, 200, 74, 0.16)', color: '#f3dc80', '&&:hover': { backgroundColor: 'rgba(230, 200, 74, 0.24)' } } : undefined}
     />

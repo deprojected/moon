@@ -97,10 +97,11 @@ export class OrbitDiagramUtil {
      */
     static draw(context: CanvasRenderingContext2D, moonView: IMoonView, width: number, height: number): void {
 
-        const { phaseAngle, placeAngle, litPart, altitude } = moonView;
+        const { phaseAngle, placeAngle, litPart, altitude, fromCenter } = moonView;
+        const visible = fromCenter || altitude >= 0;
         const radius = OrbitDiagramUtil.toRadius(width, height);
         const moon = OrbitDiagramUtil.toPoint(phaseAngle, ORBIT * radius);
-        const place = OrbitDiagramUtil.toPoint(placeAngle, EARTH * radius);
+        const place = fromCenter ? { x: 0, y: 0 } : OrbitDiagramUtil.toPoint(placeAngle, EARTH * radius);
 
         context.save();
         context.fillStyle = context.strokeStyle = LIGHT;
@@ -144,8 +145,8 @@ export class OrbitDiagramUtil {
 
         // dotted while the earth is in the way, the moon is drawn too close for the line itself to show it
         context.strokeStyle = context.fillStyle = ACCENT;
-        context.globalAlpha = altitude >= 0 ? 0.9 : 0.6;
-        context.setLineDash(altitude >= 0 ? [] : [1.5, 4]);
+        context.globalAlpha = visible ? 0.9 : 0.6;
+        context.setLineDash(visible ? [] : [1.5, 4]);
         context.beginPath();
         context.moveTo(place.x, place.y);
         // up to the edge of the moon

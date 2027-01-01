@@ -1,7 +1,7 @@
 import { Body, GeoMoon, GeoVector, HourAngle, MoonPhase, Observer, ObserverVector, RotateVector, RotationAxis, Rotation_EQD_EQJ, Rotation_HOR_EQJ, KM_PER_AU, Vector } from "astronomy-engine";
 import { Matrix4, Vector3 } from "three";
 import { IMoonView } from "../types/IMoonView";
-import { IObserver, TViewUp } from "../types/IObserver";
+import { IObserver, TViewFrom, TViewUp } from "../types/IObserver";
 
 const DEG = Math.PI / 180;
 /**
@@ -18,7 +18,10 @@ const MEAN_DISTANCE_KM = 381762;
  */
 export class MoonViewUtil {
 
-    static toView(instant: number, observer: IObserver, up: TViewUp): IMoonView {
+    /**
+     * @param from the center of the earth has no zenith, north is up there
+     */
+    static toView(instant: number, observer: IObserver, up: TViewUp, from: TViewFrom = 'place'): IMoonView {
 
         const date = new Date(instant);
         const place = new Observer(observer.lat, observer.lon, observer.height);
@@ -27,7 +30,9 @@ export class MoonViewUtil {
         const moon = MoonViewUtil.toVector3(GeoMoon(date));
         const sun = MoonViewUtil.toVector3(GeoVector(Body.Sun, date, true));
         const fromObserver = moon.clone().sub(MoonViewUtil.toVector3(ObserverVector(date, place, false)));
-        const toObserver = fromObserver.clone().negate().normalize();
+        const fromCenter = from === 'center';
+        const seen = fromCenter ? moon : fromObserver;
+        const toObserver = seen.clone().negate().normalize();
         const toSun = sun.sub(moon).normalize();
 
         // axes of the moon: x through the middle of the near side, z through the north pole
@@ -42,7 +47,7 @@ export class MoonViewUtil {
         // axes of the picture
         const zenith = MoonViewUtil.toVector3(RotateVector(Rotation_HOR_EQJ(date, place), new Vector(0, 0, 1, GeoMoon(date).t))).normalize();
         const north = MoonViewUtil.toVector3(RotateVector(Rotation_EQD_EQJ(date), new Vector(0, 0, 1, GeoMoon(date).t))).normalize();
-        let upward = MoonViewUtil.toPerpendicular(up === 'sky' ? zenith : north, toObserver);
+        let upward = MoonViewUtil.toPerpendicular(up === 'sky' && !fromCenter ? zenith : north, toObserver);
         if (upward.lengthSq() < 1e-12) {
             // the moon is exactly in the zenith, where no direction is up
             upward = MoonViewUtil.toPerpendicular(north, toObserver);
@@ -58,7 +63,8 @@ export class MoonViewUtil {
         return {
             subObserver: toPlace(toObserver),
             subSolar: toPlace(toSun),
-            distanceKm: fromObserver.length() * KM_PER_AU,
+            distanceKm: seen.length() * KM_PER_AU,
+            fromCenter,
             poleAngle: Math.atan2(-poleInScene.z, poleInScene.y) / DEG,
             altitude: 90 - fromObserver.angleTo(zenith) / DEG,
             // the unturned moon has its near side at -x, north at y and east at z (see toPosition)

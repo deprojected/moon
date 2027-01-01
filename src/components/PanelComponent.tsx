@@ -100,7 +100,7 @@ const PanelComponent = (props: IPanelProps) => {
   );
 
   const actions = [
-    { label: 'back to the view from the location', icon: <CenterIcon />, disabled: rendering || home, onClick: handleReset },
+    { label: 'back to the view from earth', icon: <CenterIcon />, disabled: rendering || home, onClick: handleReset },
     { label: 'save the current view as a picture (PNG) [p]', icon: <ScreenshotIcon />, disabled: rendering || !ready, onClick: handlePicture }
   ];
 

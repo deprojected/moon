@@ -13,15 +13,19 @@ export interface IMoonView {
    */
   subSolar: { lat: number, lon: number };
   /**
-   * from the observer to the center of the moon
+   * from the observer, or the center of the earth if seen from there, to the center of the moon
    */
   distanceKm: number;
+  /**
+   * seen from the center of the earth instead of the place
+   */
+  fromCenter: boolean;
   /**
    * the moon's north pole against the up direction of the view, degrees, counterclockwise (towards celestial east with north up)
    */
   poleAngle: number;
   /**
-   * altitude of the moon's center above the horizon without refraction, degrees
+   * altitude of the moon's center above the horizon of the place, also if it is seen from the center of the earth, without refraction, degrees
    */
   altitude: number;
   /**

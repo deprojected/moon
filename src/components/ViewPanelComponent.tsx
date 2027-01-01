@@ -33,13 +33,14 @@ const STEPS = [
 const ViewPanelComponent = (props: IViewPanelProps) => {
 
   const { instant, moonView, settings, cameraView, handleInstant, handleSettings } = props;
-  const { observer, viewUp } = settings;
+  const { observer, viewUp, viewFrom } = settings;
+  const center = viewFrom === 'center';
   const { azimuth, elevation, home } = useSyncExternalStore(cameraView.subscribe, cameraView.getState);
   const [centerCount, setCenterCount] = useState<number>(0);
 
   const handlePlace = (lat: number, lon: number) => {
     // heights of places are not known here, they change the view by less than can be seen
-    handleSettings({ observer: { lat, lon, height: 0 } });
+    handleSettings({ observer: { lat, lon, height: 0 }, viewFrom: 'place' });
     // a new place is picked to see the moon from there
     cameraView.reset();
   };
@@ -62,7 +63,7 @@ const ViewPanelComponent = (props: IViewPanelProps) => {
       <PaneNote>
         {moonView.altitude >= 0
           ? `The moon is ${moonView.altitude.toFixed(0)}° above the horizon`
-          : `The moon is below the horizon (−${(-moonView.altitude).toFixed(0)}°)`}, {Math.round(moonView.distanceKm).toLocaleString('en-US')} km away.
+          : `The moon is below the horizon (−${(-moonView.altitude).toFixed(0)}°)`}, {Math.round(moonView.distanceKm).toLocaleString('en-US')} km {center ? 'from the earth\'s center' : 'away'}.
       </PaneNote>
 
       <PaneSection title="time" />
@@ -77,14 +78,19 @@ const ViewPanelComponent = (props: IViewPanelProps) => {
 
       <PaneSection title="camera" />
       <PaneRow gap="6px">
+        <PaneLabel title="where the moon is seen from">from</PaneLabel>
+        <PaneToggleChip label="location" title="as seen from the place, which the turning earth moves a little every day" on={!center} onToggle={() => handleSettings({ viewFrom: 'place' })} />
+        <PaneToggleChip label="earth's center" title="without the daily change of size and angle, for videos of many days" on={center} onToggle={() => handleSettings({ viewFrom: 'center' })} />
+      </PaneRow>
+      <PaneRow gap="6px">
         <PaneLabel title="what is up in the picture">up</PaneLabel>
-        <PaneToggleChip label="north" title="celestial north is up, as on most maps and pictures" on={viewUp === 'north'} onToggle={() => handleSettings({ viewUp: 'north' })} />
-        <PaneToggleChip label="sky" title="as the moon stands in the sky of the place" on={viewUp === 'sky'} onToggle={() => handleSettings({ viewUp: 'sky' })} />
+        <PaneToggleChip label="north" title="celestial north is up, as on most maps and pictures" on={center || viewUp === 'north'} onToggle={() => handleSettings({ viewUp: 'north' })} />
+        <PaneToggleChip label="sky" title="as the moon stands in the sky of the place" on={!center && viewUp === 'sky'} disabled={center} onToggle={() => handleSettings({ viewUp: 'sky' })} />
       </PaneRow>
       <PaneValueRow label="azimuth" title="degrees the view is turned around the moon to the side, 0 as seen from the place" unit="°" min={-180} max={180} step={0.1} decimals={1} value={azimuth} onChange={value => cameraView.setAngles({ azimuth: value })} />
       <PaneValueRow label="elevation" title="degrees the view is turned around the moon up or down, 0 as seen from the place" unit="°" min={-89.9} max={89.9} step={0.1} decimals={1} value={elevation} onChange={value => cameraView.setAngles({ elevation: value })} />
       <PaneRow>
-        <Button fullWidth disabled={home} title="undoes turning, moving and zooming the view" onClick={cameraView.reset}>{home ? 'seen from the location' : 'back to the view from the location'}</Button>
+        <Button fullWidth disabled={home} title="undoes turning, moving and zooming the view" onClick={cameraView.reset}>{`${home ? 'seen' : 'back to the view'} from the ${center ? 'earth\'s center' : 'location'}`}</Button>
       </PaneRow>
 
     </Pane>

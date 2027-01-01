@@ -10,6 +10,7 @@ Time ranges can be exported as MP4 videos, encoded in the browser.
 
 - The observer's place picked on a small globe or typed as latitude and longitude, with the height of the moon above the horizon and its distance
 - Position, libration and light of the moon calculated for the place and time (via `astronomy-engine`)
+- Seen from the place or from the earth's center, which leaves out the daily wobble in videos of many days
 - The moon with celestial north up, or tilted as it stands in the sky of the place
 - Relief measured by the Lunar Orbiter Laser Altimeter, with shadows, true to scale or up to 10 times higher
 - Names of the maria, with their size, color, opacity and leader lines

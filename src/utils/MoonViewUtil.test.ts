@@ -1,4 +1,5 @@
 import { Vector3 } from "three";
+import { IMoonView } from "../types/IMoonView";
 import { IObserver } from "../types/IObserver";
 import { MoonViewUtil } from "./MoonViewUtil";
 
@@ -111,6 +112,30 @@ describe('MoonViewUtil', () => {
         const toLit = (time: string) => MoonViewUtil.toView(Date.parse(time), { lat: 0, lon: 0, height: 0 }, 'north').litPart;
         expect(toLit('2026-12-17T05:43Z')).toBeCloseTo(0.5, 1);
         expect(toLit('2026-12-24T01:28Z')).toBeGreaterThan(0.99);
+    });
+
+    describe('from the center of the earth', () => {
+
+        const toViews = (observer: IObserver, from: 'place' | 'center') => Array.from({ length: 49 }, (_, i) => MoonViewUtil.toView(Date.parse('2026-12-10T00:00:00Z') + i * 3600000, observer, 'sky', from));
+        /** how often a value turns from growing to shrinking or back */
+        const countTurns = (values: number[]) => values.slice(2).filter((value, i) => (value - values[i + 1]) * (values[i + 1] - values[i]) < 0).length;
+
+        it('has no daily wobble in distance and libration, the place has', () => {
+            [(v: IMoonView) => v.distanceKm, (v: IMoonView) => v.subObserver.lon].forEach(get => {
+                // one turn may be that of the month
+                expect(countTurns(toViews(GREENWICH, 'center').map(get))).toBeLessThanOrEqual(1);
+                expect(countTurns(toViews(GREENWICH, 'place').map(get))).toBeGreaterThanOrEqual(3);
+            });
+        });
+
+        it('looks the same for all places, but for their horizon', () => {
+            const [a, b] = [GREENWICH, SYDNEY].map(observer => toViews(observer, 'center')[0]);
+            expect(a.subObserver).toEqual(b.subObserver);
+            expect(a.poleAngle).toBe(b.poleAngle);
+            expect(a.altitude).not.toBeCloseTo(b.altitude, 0);
+            expect(a.altitude).toBe(toViews(GREENWICH, 'place')[0].altitude);
+        });
+
     });
 
 });
