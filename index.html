@@ -3,9 +3,29 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#000000" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>moon</title>
+    <meta name="description" content="The moon as it is seen from any place on earth at any moment, with phase, libration and relief. Render animations as video." />
+
+    <!-- social media previews (Open Graph, used by most platforms, and Twitter / X), the urls must be absolute -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="moon" />
+    <meta property="og:title" content="moon – as seen from any place on earth" />
+    <meta property="og:description" content="Phase, libration and relief of the moon for any place and moment. Render animations as video, right in the browser." />
+    <meta property="og:url" content="https://deprojected.github.io/moon/" />
+    <meta property="og:image" content="https://deprojected.github.io/moon/images/preview.png" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta property="og:image:alt" content="the half-lit moon with its craters and maria" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="moon – as seen from any place on earth" />
+    <meta name="twitter:description" content="Phase, libration and relief of the moon for any place and moment. Render animations as video, right in the browser." />
+    <meta name="twitter:image" content="https://deprojected.github.io/moon/images/preview.png" />
+    <meta name="twitter:image:alt" content="the half-lit moon with its craters and maria" />
   </head>
-  <body>
+  <body style="margin: 0; background-color: #000000;">
+    <noscript>You need to enable JavaScript to run this app.</noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

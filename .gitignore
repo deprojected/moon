@@ -27,3 +27,6 @@ dist-ssr
 # sidecar files written by ArcGIS, not used by the app
 *.ovr
 *.aux.xml
+
+# uncompressed source of the colour map and the history before it was rewritten, kept locally
+originals

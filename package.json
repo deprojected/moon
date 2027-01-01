@@ -1,40 +1,35 @@
 {
   "name": "moon",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && vite build",
-    "lint": "eslint .",
+    "start": "vite",
+    "build": "tsc --noEmit && eslint . --quiet && vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "eslint ."
   },
   "dependencies": {
+    "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.0",
     "@fontsource/b612-mono": "^5.3.1",
     "@mui/material": "^7.1.1",
-    "@react-three/drei": "^10.3.0",
     "@react-three/fiber": "^9.1.2",
     "astronomy-engine": "^2.1.19",
-    "gif-encoder-2": "^1.0.5",
     "mediabunny": "^1.66.8",
-    "n8ao": "^1.10.1",
     "postprocessing": "^6.37.4",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "three": "^0.176.0",
-    "threejs-examples": "^60.0.0"
+    "three": "^0.176.0"
   },
   "devDependencies": {
-    "@esbuild-plugins/node-globals-polyfill": "^0.2.3",
     "@eslint/js": "^9.22.0",
-    "@types/delaunator": "^5.0.3",
     "@types/node": "^24.10.0",
-    "@types/react": "^18.2.66",
-    "@types/react-dom": "^18.2.22",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "@types/three": "^0.176.0",
-    "@vitejs/plugin-react": "^4.3.4",
     "@vitejs/plugin-react-swc": "^3.5.0",
     "eslint": "^9.22.0",
     "eslint-plugin-react-hooks": "^5.2.0",
@@ -44,5 +39,7 @@
     "typescript-eslint": "^8.26.1",
     "vite": "^5.2.0",
     "vitest": "^3.2.7"
-  }
+  },
+  "description": "the moon as seen from any place on earth",
+  "license": "MIT"
 }

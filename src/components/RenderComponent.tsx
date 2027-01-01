@@ -47,12 +47,12 @@ const RenderComponent = (props: IRenderProps & IInstantProps & IMoonViewProps) =
   const { instant, moonView, place, names, frame, captureRef, handleInstant } = props;
   const { camera, gl, scene, size, viewport, invalidate } = useThree();
 
-  const composerRef = useRef<EffectComposer>();
-  const overlayRef = useRef<HTMLCanvasElement>();
+  const composerRef = useRef<EffectComposer | undefined>(undefined);
+  const overlayRef = useRef<HTMLCanvasElement | undefined>(undefined);
   const capturingRef = useRef<boolean>(false);
   // counts up when a render is stopped
   const generationRef = useRef<number>(0);
-  const waitingRef = useRef<{ instant: number, resolve: () => void }>();
+  const waitingRef = useRef<{ instant: number, resolve: () => void } | undefined>(undefined);
   // the functions handed out run over many renders and need the props of the current one
   const propsRef = useRef(props);
   propsRef.current = props;

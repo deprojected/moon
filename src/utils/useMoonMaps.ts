@@ -42,7 +42,7 @@ const loadMaps = async (gl: WebGLRenderer): Promise<IMoonMaps> => {
 
     const [relief, color] = await Promise.all([
         loadRelief(AssetUtil.url('images/map_bump_land.png')),
-        new TextureLoader().loadAsync(AssetUtil.url('images/color_land.png'))
+        new TextureLoader().loadAsync(AssetUtil.url('images/color_land.jpg'))
     ]);
 
     const heights = createTexture(relief.heights, relief, RedFormat, FloatType);

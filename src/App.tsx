@@ -21,7 +21,7 @@ function App() {
   const [open, setOpen] = useState<boolean>(!phone);
   // the frame is marked while the settings of the video are open
   const [captureOpen, setCaptureOpen] = useState<boolean>(false);
-  const captureRef = useRef<ICaptureApi>();
+  const captureRef = useRef<ICaptureApi | undefined>(undefined);
 
   const { observer, viewUp, exaggeration, names, size } = settings;
   const moonView = useMemo(() => MoonViewUtil.toView(instant, observer, viewUp), [instant, observer, viewUp]);

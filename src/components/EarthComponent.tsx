@@ -27,7 +27,7 @@ const CLICK_TOLERANCE = 4;
 const EarthScene = ({ observer, centerCount, handlePlace }: IEarthProps) => {
 
   const { camera, gl, invalidate } = useThree();
-  const controlsRef = useRef<OrbitControls>();
+  const controlsRef = useRef<OrbitControls>(undefined);
   const markerRef = useRef<Vector3>(new Vector3());
   const [map, setMap] = useState<Texture>();
   const [distance, setDistance] = useState<number>(DISTANCE);

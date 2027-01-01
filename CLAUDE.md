@@ -1,0 +1,39 @@
+# moon
+
+The moon as seen from a place on earth (React 19, React Three Fiber 9, three.js, MUI 7, Vite, Vitest). Made to be live at https://deprojected.github.io/moon/, deployed from `main` by [.github/workflows/deploy.yml](.github/workflows/deploy.yml) (runs `npm test` and `npm run build`).
+The [README](README.md) has the user-facing feature list. The globe app (https://github.com/deprojected/globe) sets the standard for code and looks.
+
+Before you call a change done, run `npm test` and `npm run build` (type check, lint, bundle). CI runs both.
+
+## Architecture
+
+```
+main.tsx → App.tsx                 (owns the state: instant, settings, panel and video section open)
+            ├─ SceneComponent      (<Canvas>, frameloop "demand")
+            │   ├─ MoonComponent   (loads the maps, then GlobeComponent and SunCompoment)
+            │   ├─ ControlsComponent  (orbit, key f)
+            │   └─ RenderComponent (draws the scene through the composer, the frame info over it, videos and pictures)
+            └─ PanelComponent      (place, time, view, elevation; EarthComponent, CaptureComponent)
+```
+
+- **Scene:** the observer looks along +x from (−100, 0, 0), y is up, +z is right in the picture, 1 unit is 1000 km. The camera's distance is fixed, the moon is scaled by its real distance (`MoonViewUtil.toScale`).
+- **Astronomy:** all of it is in `MoonViewUtil.toView(instant, observer, up)`: libration, sun, tilt, distance, altitude. Times are ms since epoch, shown in UTC.
+- **Relief:** the 16-bit heightmap is decoded in a worker (`ReliefWorker`, `PngUtil`), as browsers reduce it to 8 bits. `MoonShaderUtil` takes normals from the slopes.
+- **Frame info:** `FrameInfoUtil` draws date, time, place, signature and names on screen and into captured frames, in layout units (shorter side 800, see `CaptureFrameUtil`).
+- **Persistence:** `localStorage` key `moon.settings.v1`, `SettingsUtil.sanitize` must keep accepting what older versions stored.
+- **Assets:** always reference files in `public/` through `AssetUtil.url(path)`, it adds the base path. Nothing is fetched from third parties; credit any new source in the panel and the README.
+
+## Traps that cost time before
+
+- **`RenderComponent` stays the last child of the scene.** It reports an instant as shown once its effect ran, the effects of the moon, light and shadow have to run before it.
+- **Every video frame is a key frame.** Between key frames the software h.264 encoder left bits of moved text on the black sky.
+- **`controls.update()` after placing the camera**, otherwise the page is black until the first drag.
+- **The colour map's pixels are used as they are**, three ignores embedded colour profiles. Ignore the profile when converting the map too.
+
+## Conventions
+
+- **Files:** `XxxComponent.tsx` (default export), `XxxUtil.ts` (a class of static methods, test next to it), `useXxx.ts` hooks in `src/utils/`, interfaces `IXxx.ts` in `src/types/`.
+- **Comments:** lowercase prose that explains the why. JSDoc headers on classes carry `@author deprojected` and `@since dd.mm.yyyy`.
+- **Tests** use the global `describe/it/expect`, do not import them from `vitest`.
+- **Commits:** directly on `main`, with the account `deprojected` only. Messages are one long descriptive sentence, or a few, about what changed and why, without `feat:` prefixes.
+- Update this file in the same commit when the structure changes.

@@ -1,29 +1,24 @@
 /// <reference types="vitest/config" />
-import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react-swc';
-import { NodeGlobalsPolyfillPlugin } from '@esbuild-plugins/node-globals-polyfill'
+import { defineConfig } from 'vite';
 
-// https://vitejs.dev/config/
-export default defineConfig({
+/**
+ * GitHub Pages serves the app at https://deprojected.github.io/moon/, the build (and its preview) use that base path
+ * the dev server keeps /
+ * files in public/ are referenced through AssetUtil.url, which adds the base path
+ */
+const PAGES_BASE = '/moon/';
+
+export default defineConfig(({ command, isPreview }) => ({
+  base: command === 'build' || isPreview ? PAGES_BASE : '/',
   plugins: [react()],
+  build: {
+    // three alone is ~700kB minified, a single bundle above the default warning limit is expected
+    chunkSizeWarningLimit: 2000
+  },
   test: {
     globals: true,
     environment: 'node',
     include: ['src/**/*.test.ts']
-  },
-  // ...other config settings
-  optimizeDeps: {
-    esbuildOptions: {
-      // Node.js global to browser globalThis
-      define: {
-        global: 'globalThis'
-      },
-      // Enable esbuild polyfill plugins
-      plugins: [
-        NodeGlobalsPolyfillPlugin({
-          buffer: true
-        })
-      ]
-    }
   }
-});
+}));
