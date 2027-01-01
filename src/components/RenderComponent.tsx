@@ -45,6 +45,27 @@ export const FOV = 2.5;
 const SUPERSAMPLING = 2;
 
 /**
+ * longest wait for the browser to paint, it does not while the window is covered
+ */
+const PAINT_TIMEOUT = 100;
+
+/**
+ * resolves once the browser has shown what was drawn, so the page keeps up with a render; at once in a hidden tab, which is never painted
+ */
+const nextPaint = () => new Promise<void>(resolve => {
+  if (document.hidden) {
+    resolve();
+    return;
+  }
+  const timeout = window.setTimeout(resolve, PAINT_TIMEOUT);
+  requestAnimationFrame(() => {
+    window.clearTimeout(timeout);
+    // the callback itself still runs before the paint
+    window.setTimeout(resolve);
+  });
+});
+
+/**
  * draws the scene, with the frame info over it, on screen and into captured frames
  * has to come after everything that changes the scene, so a new instant has reached all of it when it is reported here
  */
@@ -114,6 +135,27 @@ const RenderComponent = (props: IRenderProps & IInstantProps & IMoonViewProps) =
     drawInfo(context, output);
   };
 
+  /**
+   * the frame info on screen, over the part of the view that is captured
+   */
+  const drawOverlay = () => {
+    const overlay = overlayRef.current;
+    if (!overlay) {
+      return;
+    }
+    const rect = CaptureFrameUtil.getCaptureRect(size.width, size.height, frame);
+    const width = Math.round(rect.w * viewport.dpr);
+    const height = Math.round(rect.h * viewport.dpr);
+    if (overlay.width !== width || overlay.height !== height) {
+      overlay.width = width;
+      overlay.height = height;
+    }
+    Object.assign(overlay.style, { left: `${rect.x}px`, top: `${rect.y}px`, width: `${rect.w}px`, height: `${rect.h}px`, outline: '1px dashed rgba(230, 200, 74, 0.6)', outlineOffset: '-1px', boxShadow: '0 0 0 100vmax rgba(0, 0, 0, 0.35)' });
+    const context = overlay.getContext('2d')!;
+    context.clearRect(0, 0, width, height);
+    drawInfo(context, { id: frame.id, width, height });
+  };
+
   const createCanvas = (output: ICaptureSize) => {
     const canvas = document.createElement('canvas');
     canvas.width = output.width;
@@ -124,13 +166,11 @@ const RenderComponent = (props: IRenderProps & IInstantProps & IMoonViewProps) =
   const startCapture = () => {
     capturingRef.current = true;
     gl.domElement.style.pointerEvents = 'none';
-    overlayRef.current!.style.visibility = 'hidden';
   };
 
   const endCapture = () => {
     capturingRef.current = false;
     gl.domElement.style.pointerEvents = '';
-    overlayRef.current!.style.visibility = '';
     applySizeRef.current();
     invalidate();
   };
@@ -166,8 +206,10 @@ const RenderComponent = (props: IRenderProps & IInstantProps & IMoonViewProps) =
           break;
         }
         renderFrame(canvas, job.size);
+        drawOverlayRef.current();
         await video.addFrame();
         onProgress(i + 1);
+        await nextPaint();
       }
       if (!isCurrent()) {
         return undefined;
@@ -207,6 +249,8 @@ const RenderComponent = (props: IRenderProps & IInstantProps & IMoonViewProps) =
   // the view may have another size when a render ends than when it began
   const applySizeRef = useRef(applySize);
   applySizeRef.current = applySize;
+  const drawOverlayRef = useRef(drawOverlay);
+  drawOverlayRef.current = drawOverlay;
 
   useEffect(() => {
 
@@ -261,18 +305,7 @@ const RenderComponent = (props: IRenderProps & IInstantProps & IMoonViewProps) =
     }
     composerRef.current.render();
 
-    const rect = CaptureFrameUtil.getCaptureRect(size.width, size.height, frame);
-    const overlay = overlayRef.current;
-    const width = Math.round(rect.w * viewport.dpr);
-    const height = Math.round(rect.h * viewport.dpr);
-    if (overlay.width !== width || overlay.height !== height) {
-      overlay.width = width;
-      overlay.height = height;
-    }
-    Object.assign(overlay.style, { left: `${rect.x}px`, top: `${rect.y}px`, width: `${rect.w}px`, height: `${rect.h}px`, outline: '1px dashed rgba(230, 200, 74, 0.6)', outlineOffset: '-1px', boxShadow: '0 0 0 100vmax rgba(0, 0, 0, 0.35)' });
-    const context = overlay.getContext('2d')!;
-    context.clearRect(0, 0, width, height);
-    drawInfo(context, { id: frame.id, width, height });
+    drawOverlay();
 
   }, 2);
 
