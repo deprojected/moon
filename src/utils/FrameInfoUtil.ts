@@ -10,6 +10,29 @@ export interface IFrameInfo {
      */
     place: string;
     labels: ILabel[];
+    labelStyle: ILabelStyle;
+}
+
+/**
+ * the look of the names
+ */
+export interface ILabelStyle {
+    /**
+     * of the text, in layout units
+     */
+    size: number;
+    /**
+     * i.e. 0xe6e6e6
+     */
+    color: number;
+    /**
+     * 0 to 1, names on the night side are fainter
+     */
+    opacity: number;
+    /**
+     * whether lines lead from the places to their names
+     */
+    lines: boolean;
 }
 
 /**
@@ -85,7 +108,7 @@ export class FrameInfoUtil {
         context.strokeStyle = COLOR;
         context.textBaseline = 'alphabetic';
 
-        info.labels.forEach(label => FrameInfoUtil.drawLabel(context, label, width, height));
+        info.labels.forEach(label => FrameInfoUtil.drawLabel(context, label, info.labelStyle, width, height));
 
         const { date, time } = FrameInfoUtil.toTime(info.instant);
         const y = height - MARGIN;
@@ -117,30 +140,35 @@ export class FrameInfoUtil {
 
     }
 
-    private static drawLabel(context: CanvasRenderingContext2D, label: ILabel, width: number, height: number): void {
+    private static drawLabel(context: CanvasRenderingContext2D, label: ILabel, style: ILabelStyle, width: number, height: number): void {
         const { name, x, y, endX, endY, opacity } = label;
         if (opacity <= 0) {
             return;
         }
-        context.globalAlpha = DIM_ALPHA * opacity;
-        context.lineWidth = 1;
-        context.beginPath();
-        context.moveTo(x, y);
-        context.lineTo(endX, endY);
-        context.stroke();
+        context.save();
+        context.fillStyle = context.strokeStyle = `#${style.color.toString(16).padStart(6, '0')}`;
+        if (style.lines) {
+            context.globalAlpha = style.opacity * opacity * DIM_ALPHA / ALPHA;
+            context.lineWidth = 1;
+            context.beginPath();
+            context.moveTo(x, y);
+            context.lineTo(endX, endY);
+            context.stroke();
+        }
 
-        context.font = `${CAPTION_FONT_SIZE}px ${HUD_FONT_FAMILY}`;
-        context.globalAlpha = ALPHA * opacity;
+        context.font = `${style.size}px ${HUD_FONT_FAMILY}`;
+        context.globalAlpha = style.opacity * opacity;
         const right = endX >= width / 2;
         context.textAlign = right ? 'left' : 'right';
         const textW = context.measureText(name).width;
         const room = right ? width - endX : endX;
         if (room >= textW + 2 * LABEL_GAP) {
-            context.fillText(name, endX + (right ? LABEL_GAP : -LABEL_GAP), endY + CAPTION_FONT_SIZE / 3);
+            context.fillText(name, endX + (right ? LABEL_GAP : -LABEL_GAP), endY + style.size / 3);
         } else {
             // on a square or upright frame long names reach over the disc, on the side of the line's end the line does not run to
-            context.fillText(name, right ? width - LABEL_GAP - textW : LABEL_GAP + textW, endY < height / 2 ? endY - LABEL_GAP : endY + LABEL_GAP + CAPTION_FONT_SIZE * 0.7);
+            context.fillText(name, right ? width - LABEL_GAP - textW : LABEL_GAP + textW, endY < height / 2 ? endY - LABEL_GAP : endY + LABEL_GAP + style.size * 0.7);
         }
+        context.restore();
     }
 
 }

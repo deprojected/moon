@@ -11,9 +11,9 @@ import { ReliefUtil } from "./ReliefUtil";
  */
 const LEADER_SHARE = 0.06;
 /**
- * least distance between two names on the same side, in layout units
+ * least distance between two names on the same side, as a share of their font size
  */
-const LINE_HEIGHT = 17;
+const LINE_HEIGHT = 1.3;
 /**
  * names of places on the night side stay readable
  */
@@ -29,9 +29,9 @@ export class LabelUtil {
 
     /**
      * @param camera with the aspect and the field of view of the picture
-     * @param width of the picture in layout units
+     * @param width of the picture in layout units, as the height and the font size of the names
      */
-    static toLabels(camera: PerspectiveCamera, moonView: IMoonView, scale: number, width: number, height: number): ILabel[] {
+    static toLabels(camera: PerspectiveCamera, moonView: IMoonView, scale: number, width: number, height: number, fontSize: number): ILabel[] {
 
         camera.updateMatrixWorld();
         const toScreen = (position: Vector3) => {
@@ -63,7 +63,7 @@ export class LabelUtil {
             };
         }).filter(label => label.opacity > 0);
 
-        LabelUtil.spread(labels, center);
+        LabelUtil.spread(labels, center, fontSize * LINE_HEIGHT);
         return labels;
 
     }
@@ -71,12 +71,12 @@ export class LabelUtil {
     /**
      * moves names that would overlap apart, up in the upper half and down in the lower one, so they stay outside the disc
      */
-    private static spread(labels: ILabel[], center: { x: number, y: number }): void {
+    private static spread(labels: ILabel[], center: { x: number, y: number }, lineHeight: number): void {
         [-1, 1].forEach(side => [-1, 1].forEach(half => {
             const group = labels.filter(({ endX, endY }) => (endX >= center.x ? 1 : -1) === side && (endY >= center.y ? 1 : -1) === half);
             group.sort((a, b) => (a.endY - b.endY) * half);
             for (let i = 1; i < group.length; i++) {
-                group[i].endY = half * Math.max(group[i].endY * half, group[i - 1].endY * half + LINE_HEIGHT);
+                group[i].endY = half * Math.max(group[i].endY * half, group[i - 1].endY * half + lineHeight);
             }
         }));
     }

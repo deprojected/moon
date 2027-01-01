@@ -8,20 +8,26 @@ Before you call a change done, run `npm test` and `npm run build` (type check, l
 ## Architecture
 
 ```
-main.tsx → App.tsx                 (owns the state: instant, settings, panel and video section open)
+main.tsx → App.tsx                 (owns the state: instant, settings, panel, progress of a render; keys f, p, h)
             ├─ SceneComponent      (<Canvas>, frameloop "demand")
             │   ├─ MoonComponent   (loads the maps, then GlobeComponent and SunCompoment)
-            │   ├─ ControlsComponent  (orbit, key f)
+            │   ├─ ControlsComponent  (orbit, attached to CameraView)
             │   └─ RenderComponent (draws the scene through the composer, the frame info over it, videos and pictures)
-            └─ PanelComponent      (place, time, view, elevation; EarthComponent, CaptureComponent)
+            └─ PanelComponent      (rail of tabs, header, footer, a bottom sheet on phones; after the globe app's)
+                ├─ ViewPanelComponent     (location with EarthComponent, time, camera)
+                ├─ StylePanelComponent    (relief, labels)
+                ├─ CapturePanelComponent  (size, range of time, preview, render)
+                └─ HelpComponent          (keep it and the README current, it holds the credits)
 ```
 
 - **Scene:** the observer looks along +x from (−100, 0, 0), y is up, +z is right in the picture, 1 unit is 1000 km. The camera's distance is fixed, the moon is scaled by its real distance (`MoonViewUtil.toScale`).
+- **Camera:** `CameraView` connects the orbit controls with the panel: angles around the moon and `reset()` to the observer's view. Anything that depends on the camera must follow it while it turns, not only when the time changes.
+- **Panel inset:** the panel reports what it covers, the canvas takes the rest of the window.
 - **Astronomy:** all of it is in `MoonViewUtil.toView(instant, observer, up)`: libration, sun, tilt, distance, altitude. Times are ms since epoch, shown in UTC.
 - **Relief:** the 16-bit heightmap is decoded in a worker (`ReliefWorker`, `PngUtil`), as browsers reduce it to 8 bits. `MoonShaderUtil` takes normals from the slopes.
 - **Frame info:** `FrameInfoUtil` draws date, time, place, signature and names on screen and into captured frames, in layout units (shorter side 800, see `CaptureFrameUtil`).
 - **Persistence:** `localStorage` key `moon.settings.v1`, `SettingsUtil.sanitize` must keep accepting what older versions stored.
-- **Assets:** always reference files in `public/` through `AssetUtil.url(path)`, it adds the base path. Nothing is fetched from third parties; credit any new source in the panel and the README.
+- **Assets:** always reference files in `public/` through `AssetUtil.url(path)`, it adds the base path. Nothing is fetched from third parties; credit any new source in the help and the README.
 
 ## Traps that cost time before
 

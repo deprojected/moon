@@ -1,0 +1,47 @@
+import { Box, Link } from '@mui/material';
+import { ReactNode } from 'react';
+import { ACCENT } from '../utils/ThemeUtil';
+import { Pane, PaneNote, PaneSection } from './PaneUi';
+
+const Terms = (props: { rows: [string, ReactNode][] }) => (
+  <Box component="dl" sx={{ display: 'grid', gridTemplateColumns: 'max-content 1fr', gap: '6px 14px', m: 0, fontSize: '13px' }}>
+    {props.rows.map(([term, description]) => <Box key={term} sx={{ display: 'contents' }}>
+      <Box component="dt" sx={{ color: ACCENT }}>{term}</Box>
+      <Box component="dd" sx={{ m: 0 }}>{description}</Box>
+    </Box>)}
+  </Box>
+);
+
+const Source = (props: { href: string, children: ReactNode }) => <Link href={props.href} target="_blank" rel="noreferrer">{props.children}</Link>;
+
+/**
+ * the help tab of the panel: how to move, the keys and where the data come from
+ */
+const HelpComponent = () => (
+  <Pane>
+    <PaneNote>The moon as it is seen from a place on earth at a moment, with its phase, libration, size and tilt.</PaneNote>
+    <PaneSection title="mouse and touch" />
+    <Terms rows={[
+      ['drag', 'turn the view around the moon'],
+      ['scroll, pinch', 'zoom'],
+      ['right drag', 'move the moon'],
+      ['crosshair', 'the button at the top: back to the view from the location']
+    ]} />
+    <PaneSection title="keys" />
+    <Terms rows={[['f', 'one hour forward'], ['p', 'save the view as a picture'], ['h', 'this help']]} />
+    <PaneSection title="tabs" />
+    <Terms rows={[
+      ['View', 'the location (click the globe or type it), the time and the camera'],
+      ['Style', 'the relief and the names of the maria'],
+      ['Capture', 'videos of a range of time, encoded in the browser, and the size of pictures']
+    ]} />
+    <PaneSection title="sources" />
+    <PaneNote>
+      Moon: <Source href="https://svs.gsfc.nasa.gov/4720">CGI Moon Kit</Source>, NASA's Scientific Visualization Studio, from data of the LROC and LOLA teams (Lunar Reconnaissance Orbiter).
+      Earth: <Source href="https://visibleearth.nasa.gov/collection/1484/blue-marble">NASA Blue Marble</Source>. Positions: astronomy-engine.
+    </PaneNote>
+    <PaneNote>Settings stay in this browser, nothing is sent anywhere.</PaneNote>
+  </Pane>
+);
+
+export default HelpComponent;

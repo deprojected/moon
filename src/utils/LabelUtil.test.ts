@@ -9,7 +9,7 @@ describe('LabelUtil', () => {
     const camera = new PerspectiveCamera(2.5, 1.6, 0.1, 200);
     camera.position.set(-100, 0, 0);
     camera.lookAt(0, 0, 0);
-    const labels = LabelUtil.toLabels(camera, view, 1, 1280, 800);
+    const labels = LabelUtil.toLabels(camera, view, 1, 1280, 800, 13);
     const find = (name: string) => labels.find(label => label.name === name)!;
 
     it('mare crisium is on the right, oceanus procellarum on the left, mare nubium in the lower half', () => {
@@ -21,10 +21,10 @@ describe('LabelUtil', () => {
     it('names on the same side keep their distance at any time', () => {
         for (let hour = 0; hour < 30 * 24; hour += 5) {
             const at = MoonViewUtil.toView(Date.parse('2026-12-01T00:00:00Z') + hour * 3600000, { lat: 48.21, lon: 16.36, height: 0 }, 'sky');
-            const all = LabelUtil.toLabels(camera, at, 1, 1280, 800);
+            const all = LabelUtil.toLabels(camera, at, 1, 1280, 800, 13);
             all.forEach((a, i) => all.slice(i + 1).forEach(b => {
                 if (a.endX >= 640 === b.endX >= 640 && a.endY >= 400 === b.endY >= 400) {
-                    expect(Math.abs(a.endY - b.endY)).toBeGreaterThanOrEqual(16.999);
+                    expect(Math.abs(a.endY - b.endY)).toBeGreaterThanOrEqual(16.899);
                 }
             }));
         }

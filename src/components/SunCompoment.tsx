@@ -1,4 +1,4 @@
-import { invalidate, useThree } from '@react-three/fiber';
+import { invalidate, useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
 import { AmbientLight, DirectionalLight } from 'three';
 import { IMapsProps, IMoonViewProps, IReliefProps } from '../types/ISceneProps';
@@ -18,6 +18,28 @@ const SunCompoment = (props: IMoonViewProps & IReliefProps & IMapsProps) => {
   const ambientLightRef = useRef<AmbientLight>(new AmbientLight());
 
   const { gl, camera } = useThree();
+
+  /**
+   * the light fades where the sun stands behind the moon as seen by the camera
+   */
+  const updateIntensity = () => {
+    const dotSC = -moonView.sunDirection.clone().normalize().dot(camera.position.clone().normalize());
+    const threshold = 0.97;
+    if (dotSC < threshold) {
+      lightRef.current.intensity = 5;
+    } else {
+      lightRef.current.intensity = ObjectUtil.mapValues(1 - dotSC, {
+        min: 0.00,
+        max: 1 - threshold
+      }, {
+        min: 0.00,
+        max: 5.00
+      });
+    }
+  };
+
+  // the view may have been turned since the last frame
+  useFrame(updateIntensity);
 
   useEffect(() => {
 
@@ -41,21 +63,7 @@ const SunCompoment = (props: IMoonViewProps & IReliefProps & IMapsProps) => {
 
     const pos = moonView.sunDirection.clone().multiplyScalar(SUN_DISTANCE);
 
-    const dotSC = -pos.clone().normalize().dot(camera.position.clone().normalize());
-    // console.log('dotSC', dotSC);
-    const threshold = 0.97;
-    if (dotSC < threshold) {
-      lightRef.current.intensity = 5;
-    } else {
-      lightRef.current.intensity = ObjectUtil.mapValues(1 - dotSC, {
-        min: 0.00,
-        max: 1 - threshold
-      }, {
-        min: 0.00,
-        max: 5.00
-      });
-    }
-    // console.log('lightRef.current.intensity', dotSC, lightRef.current.intensity);
+    updateIntensity();
 
     lightRef.current.position.set(pos.x, pos.y, pos.z);
     lightRef.current.lookAt(0, 0, 0);

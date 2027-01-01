@@ -1,145 +1,172 @@
-import { Box, Button, Checkbox, FormControlLabel, ToggleButton, ToggleButtonGroup } from '@mui/material';
-import { MutableRefObject, useState } from 'react';
-import { ICaptureApi } from '../types/ICaptureApi';
-import { IMoonView } from '../types/IMoonView';
-import { TViewUp } from '../types/IObserver';
-import { EarthUtil } from '../utils/EarthUtil';
+import { Badge, Box, ButtonBase, IconButton, Tab, Tabs, Tooltip, Typography, useMediaQuery } from '@mui/material';
+import { ReactElement, ReactNode, useEffect, useRef, useState } from 'react';
+import { IInset } from '../types/ISceneProps';
 import { UI_FONT_FAMILY } from '../utils/FontUtil';
-import { ReliefUtil } from '../utils/ReliefUtil';
-import { ISettings } from '../utils/SettingsUtil';
-import { PANEL_BACKGROUND, PANEL_BORDER, PANEL_TEXT, PANEL_WIDTH } from '../utils/ThemeUtil';
-import { TimeUtil } from '../utils/TimeUtil';
-import { ISequence } from '../utils/SequenceUtil';
-import CaptureComponent from './CaptureComponent';
-import EarthComponent from './EarthComponent';
-import { PaneInstantField, PaneNote, PaneNumberField, PaneRow, PaneSection, PaneSlider } from './PaneUi';
+import { PANEL_BACKGROUND, PANEL_BORDER, PANEL_DIVIDER, PANEL_TEXT, PHONE_QUERY } from '../utils/ThemeUtil';
+import { CaptureIcon, CenterIcon, FoldIcon, HelpIcon, ScreenshotIcon, StyleIcon, UnfoldIcon, ViewIcon } from './PanelIcons';
+
+export type TPanelTab = 'view' | 'style' | 'capture' | 'help';
 
 interface IPanelProps {
-  instant: number;
-  moonView: IMoonView;
+  tab: TPanelTab;
+  /**
+   * false while the panel is folded to its rail (on a phone: the sheet to its peek)
+   */
   open: boolean;
-  captureOpen: boolean;
-  captureRef: MutableRefObject<ICaptureApi | undefined>;
-  settings: ISettings;
+  handleTab: (tab: TPanelTab) => void;
   handleOpen: (open: boolean) => void;
-  handleCaptureOpen: (open: boolean) => void;
-  handleInstant: (instant: number) => void;
-  handleStepForward: (millis: number) => void;
-  handleSettings: (changes: Partial<ISettings>) => void;
+  /**
+   * the content of each tab, all stay mounted (hidden while another tab is shown), so they keep their state
+   */
+  panes: Record<TPanelTab, ReactNode>;
+  /**
+   * pinned below the capture tab, outside its scrolling
+   */
+  captureFooter: ReactNode;
+  /**
+   * shown on a phone while the sheet is folded
+   */
+  peek: ReactNode;
+  /**
+   * true while a video renders, the settings are locked then
+   */
+  rendering: boolean;
+  /**
+   * whether the moon is shown as seen from the place, there is nothing to reset then
+   */
+  home: boolean;
+  handleReset: () => void;
+  handlePicture: () => void;
+  /**
+   * called with the part of the window the panel covers
+   */
+  handleInset: (inset: IInset) => void;
 }
 
-const STEPS = [
-  { label: '−1 d', millis: -TimeUtil.MILLISECONDS_PER__DAY },
-  { label: '−1 h', millis: -TimeUtil.MILLISECONDS_PER_HOUR },
-  { label: '+1 h', millis: TimeUtil.MILLISECONDS_PER_HOUR },
-  { label: '+1 d', millis: TimeUtil.MILLISECONDS_PER__DAY }
+const MAIN_TABS: { tab: TPanelTab, label: string, icon: ReactElement }[] = [
+  { tab: 'view', label: 'View', icon: <ViewIcon /> },
+  { tab: 'style', label: 'Style', icon: <StyleIcon /> },
+  { tab: 'capture', label: 'Capture', icon: <CaptureIcon /> }
 ];
+const HELP_TAB = { tab: 'help' as TPanelTab, label: 'Help', icon: <HelpIcon /> };
+const ALL_TABS = [...MAIN_TABS, HELP_TAB];
+
+const RAIL_WIDTH = 72;
+const CONTENT_WIDTH = 380;
+const MARGIN = 12;
+/**
+ * the most of a phone's screen the moon makes room for, a larger sheet lies over it
+ */
+const SHEET_SHARE = 0.55;
 
 /**
- * where and when the moon is seen, and how it is drawn
+ * the one panel of the app, after the globe app's: a rail of tabs and the shown tab with a header (its title, back to the view from the place, picture)
+ * the rail stays when the panel is folded, a click on the shown tab folds it too
+ * on a phone it is a sheet at the bottom with the tabs in a bar below it, folded to a peek (the time), opened halfway or (a tap on its handle) to most of the screen
+ *
+ * @author deprojected
+ * @since 01.01.2027
  */
 const PanelComponent = (props: IPanelProps) => {
 
-  const { instant, moonView, open, captureOpen, captureRef, settings, handleOpen, handleCaptureOpen, handleInstant, handleStepForward, handleSettings } = props;
-  const { observer, viewUp, exaggeration, names } = settings;
+  const { tab, open, handleTab, handleOpen, panes, captureFooter, peek, rendering, home, handleReset, handlePicture, handleInset } = props;
+  const phone = useMediaQuery(PHONE_QUERY, { noSsr: true });
+  const [full, setFull] = useState<boolean>(false);
+  const panelRef = useRef<HTMLElement>(null);
 
-  // a day from now on at first
-  const [sequence, setSequence] = useState<ISequence>(() => {
-    const start = Math.floor(instant / TimeUtil.MILLISECONDS_PER_MINUTE) * TimeUtil.MILLISECONDS_PER_MINUTE;
-    return { start, end: start + TimeUtil.MILLISECONDS_PER__DAY, stepMinutes: 5, skipBelow: true };
-  });
-  const [progress, setProgress] = useState<number>();
-  const rendering = progress !== undefined;
+  useEffect(() => {
+    const observer = new ResizeObserver(() => {
+      const { right, height } = panelRef.current!.getBoundingClientRect();
+      handleInset(phone ? { left: 0, bottom: Math.round(Math.min(height, window.innerHeight * SHEET_SHARE)) } : { left: Math.round(right + MARGIN), bottom: 0 });
+    });
+    observer.observe(panelRef.current!);
+    return () => observer.disconnect();
+  }, [phone, handleInset]);
 
-  const [centerCount, setCenterCount] = useState<number>(0);
-
-  // heights of places are not known here, they change the view by less than can be seen
-  const handlePlace = (lat: number, lon: number) => handleSettings({ observer: { lat, lon, height: 0 } });
-  const handleField = (lat: number, lon: number) => {
-    handlePlace(lat, lon);
-    setCenterCount(count => count + 1);
+  const clickTab = (clicked: TPanelTab) => {
+    if (clicked === tab && open) {
+      handleOpen(false);
+    } else {
+      handleTab(clicked);
+    }
   };
+
+  const toTab = ({ tab: value, label, icon }: typeof HELP_TAB, sx: object) => (
+    <Tab key={value} value={value} label={label} icon={value === 'capture' ? <Badge color="error" variant="dot" invisible={!rendering}>{icon}</Badge> : icon} sx={sx} onClick={() => clickTab(value)} />
+  );
+
+  const actions = [
+    { label: 'back to the view from the location', icon: <CenterIcon />, disabled: rendering || home, onClick: handleReset },
+    { label: 'save the current view as a picture (PNG) [p]', icon: <ScreenshotIcon />, disabled: rendering, onClick: handlePicture }
+  ];
+
+  const shown = <>
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, pl: 2.5, pr: 1, py: phone ? 0.25 : 1, borderBottom: `1px solid ${PANEL_DIVIDER}` }}>
+      <Typography component="h1" sx={{ flex: 1, fontSize: '18px', fontWeight: 600, color: PANEL_TEXT, margin: 0 }}>{ALL_TABS.find(t => t.tab === tab)!.label}</Typography>
+      {actions.map(({ label, icon, ...rest }) => <Tooltip key={label} title={label} describeChild><span><IconButton aria-label={label} {...rest}>{icon}</IconButton></span></Tooltip>)}
+    </Box>
+    <Box inert={rendering} sx={{ flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'thin', colorScheme: 'dark', px: 2, pt: 1, pb: 2, opacity: rendering ? 0.5 : 1 }}>
+      {ALL_TABS.map(t => <Box key={t.tab} role="tabpanel" aria-label={t.label} sx={{ display: t.tab === tab ? 'block' : 'none' }}>{panes[t.tab]}</Box>)}
+    </Box>
+    <Box sx={{ display: tab === 'capture' ? 'block' : 'none', px: 2, py: 1.5, borderTop: `1px solid ${PANEL_DIVIDER}`, background: '#1f1f1d', borderBottomRightRadius: phone ? 0 : 16, fontFamily: UI_FONT_FAMILY, fontSize: '14px', color: PANEL_TEXT }}>
+      {captureFooter}
+    </Box>
+  </>;
+
+  if (phone) {
+
+    const fabSx = { position: 'absolute', right: 14, width: 48, height: 48, border: `1px solid ${PANEL_BORDER}`, backgroundColor: 'rgba(26, 26, 24, 0.9)', zIndex: 10, '&:hover': { backgroundColor: 'rgba(40, 40, 37, 0.95)' } } as const;
+
+    return <>
+      {open ? null : actions.map(({ label, icon, ...rest }, index) => <IconButton key={label} aria-label={label} sx={{ ...fabSx, top: 14 + index * 58 }} {...rest}>{icon}</IconButton>)}
+      <Box
+        ref={panelRef}
+        component="aside"
+        aria-label="panel"
+        sx={{
+          position: 'absolute', left: 0, right: 0, bottom: 0, height: open ? full ? '88dvh' : '52dvh' : undefined, display: 'flex', flexDirection: 'column', zIndex: 10,
+          backgroundColor: 'rgba(26, 26, 24, 0.97)', borderTop: `1px solid ${PANEL_BORDER}`, borderRadius: '20px 20px 0 0', boxShadow: '0 -10px 40px rgba(0, 0, 0, 0.5)'
+        }}
+      >
+        {/* the handle: a tap opens a folded sheet, else switches between half and most of the screen */}
+        <ButtonBase aria-label={open ? full ? 'make the sheet smaller' : 'make the sheet larger' : 'open the sheet'} sx={{ flex: 'none', height: 22, width: '100%', borderRadius: '20px 20px 0 0' }} onClick={() => open ? setFull(!full) : handleOpen(true)}>
+          <Box sx={{ width: 40, height: 5, borderRadius: '3px', backgroundColor: '#55554f' }} />
+        </ButtonBase>
+        {open ? null : <Box sx={{ px: 1.75, pb: 1 }}>{peek}</Box>}
+        <Box sx={{ flex: 1, minHeight: 0, display: open ? 'flex' : 'none', flexDirection: 'column' }}>{shown}</Box>
+        <Tabs value={open ? tab : false} variant="fullWidth" aria-label="tabs" sx={{ flex: 'none', borderTop: `1px solid ${PANEL_DIVIDER}`, pb: 'env(safe-area-inset-bottom)', '& .MuiTabs-indicator': { top: 0, bottom: 'auto' } }}>
+          {ALL_TABS.map(t => toTab(t, { minWidth: 0, px: 0.5 }))}
+        </Tabs>
+      </Box>
+    </>;
+
+  }
+
+  const foldLabel = open ? 'fold the panel' : 'open the panel';
 
   return (
     <Box
-      component="section"
-      aria-label="settings"
+      ref={panelRef}
+      component="aside"
+      aria-label="panel"
       sx={{
-        position: 'absolute', left: 12, top: 12, width: PANEL_WIDTH, maxWidth: 'calc(100vw - 24px)', maxHeight: 'calc(100vh - 24px)', overflowY: 'auto', scrollbarWidth: 'thin', colorScheme: 'dark', boxSizing: 'border-box',
-        p: '8px 14px', background: PANEL_BACKGROUND, border: `1px solid ${PANEL_BORDER}`, borderRadius: '14px', color: PANEL_TEXT, fontFamily: UI_FONT_FAMILY, fontSize: '14px'
+        position: 'absolute', left: MARGIN, top: MARGIN, bottom: MARGIN, maxWidth: `calc(100% - ${2 * MARGIN}px)`, display: 'flex', overflow: 'hidden', zIndex: 10,
+        backgroundColor: PANEL_BACKGROUND, border: `1px solid ${PANEL_BORDER}`, borderRadius: '16px', boxShadow: '0 10px 40px rgba(0, 0, 0, 0.5)'
       }}
     >
-      <Button fullWidth aria-expanded={open} onClick={() => handleOpen(!open)} sx={{ justifyContent: 'space-between', color: PANEL_TEXT, px: 0, border: 'none', '&:hover': { border: 'none' } }}>
-        <span>{EarthUtil.toText(observer.lat, observer.lon)}</span>
-        <span aria-hidden="true">{open ? '−' : '+'}</span>
-      </Button>
-
-      {open && !rendering ? <>
-
-        <EarthComponent observer={observer} centerCount={centerCount} handlePlace={handlePlace} />
-        <PaneRow>
-          <PaneNumberField label="latitude, degrees north" value={observer.lat} min={-90} max={90} decimals={2} onChange={lat => handleField(lat, observer.lon)} />
-          <PaneNumberField label="longitude, degrees east" value={observer.lon} min={-180} max={180} decimals={2} onChange={lon => handleField(observer.lat, lon)} />
-        </PaneRow>
-        <PaneNote>
-          {moonView.altitude >= 0
-            ? `the moon is ${moonView.altitude.toFixed(0)}° above the horizon`
-            : `the moon is below the horizon (−${(-moonView.altitude).toFixed(0)}°)`}, {Math.round(moonView.distanceKm).toLocaleString('en-US')} km away
-        </PaneNote>
-
-        <PaneSection title="date and time (UTC)" />
-        <PaneRow>
-          <PaneInstantField label="date and time in UTC" value={instant} onChange={handleInstant} />
-          <Button sx={{ minWidth: 0, px: '10px' }} onClick={() => handleInstant(Date.now())}>now</Button>
-        </PaneRow>
-        <PaneRow>
-          {STEPS.map(step => <Button key={step.label} sx={{ flex: 1, minWidth: 0, px: 0 }} onClick={() => handleStepForward(step.millis)}>{step.label}</Button>)}
-        </PaneRow>
-
-        <PaneSection title="up in the picture" />
-        <ToggleButtonGroup exclusive fullWidth value={viewUp} onChange={(_e, value: TViewUp | null) => value && handleSettings({ viewUp: value })}>
-          <ToggleButton value="sky" title="as the moon is seen from the place">sky</ToggleButton>
-          <ToggleButton value="north" title="celestial north is up, as on most maps and pictures">north</ToggleButton>
-        </ToggleButtonGroup>
-
-        <PaneSection title="elevation" />
-        <PaneRow>
-          <PaneSlider
-            aria-label="elevation, times"
-            min={ReliefUtil.EXAGGERATION_MIN}
-            max={ReliefUtil.EXAGGERATION_MAX}
-            step={0.5}
-            value={exaggeration}
-            onChange={(_e, value) => handleSettings({ exaggeration: value as number })}
-          />
-          <PaneNumberField label="elevation, times higher than in reality" value={exaggeration} min={ReliefUtil.EXAGGERATION_MIN} max={ReliefUtil.EXAGGERATION_MAX} decimals={1} width={64} onChange={value => handleSettings({ exaggeration: value })} />
-          <span>×</span>
-        </PaneRow>
-
-        <FormControlLabel control={<Checkbox checked={names} onChange={e => handleSettings({ names: e.target.checked })} />} label="names of the maria" slotProps={{ typography: { fontSize: '14px' } }} />
-
-        <Button fullWidth aria-expanded={captureOpen} onClick={() => handleCaptureOpen(!captureOpen)} sx={{ justifyContent: 'space-between', my: '8px' }}>
-          <span>video</span>
-          <span aria-hidden="true">{captureOpen ? '−' : '+'}</span>
-        </Button>
-
-      </> : null}
-
-      {open && captureOpen || rendering ? <CaptureComponent
-        sequence={sequence}
-        settings={settings}
-        captureRef={captureRef}
-        progress={progress}
-        handleProgress={setProgress}
-        handleSequence={changes => setSequence(current => ({ ...current, ...changes }))}
-        handleSettings={handleSettings}
-      /> : null}
-
-      {open && !rendering ? <>
-
-        <PaneNote>maps: NASA SVS, CGI Moon Kit (LRO LROC and LOLA teams); NASA Blue Marble</PaneNote>
-
-      </> : null}
+      <Box component="nav" aria-label="tabs" sx={{ width: RAIL_WIDTH, flex: 'none', display: 'flex', flexDirection: 'column', borderRight: `1px solid ${PANEL_DIVIDER}`, py: 1 }}>
+        <Tabs orientation="vertical" value={open && tab !== 'help' ? tab : false} aria-label="tabs">
+          {MAIN_TABS.map(t => toTab(t, { width: RAIL_WIDTH }))}
+        </Tabs>
+        <Box sx={{ flex: 1 }} />
+        <Tabs orientation="vertical" value={open && tab === 'help' ? 'help' : false} aria-label="help">
+          {toTab(HELP_TAB, { width: RAIL_WIDTH })}
+        </Tabs>
+        <Tooltip title={foldLabel} placement="right">
+          <IconButton sx={{ alignSelf: 'center', mt: 0.5 }} aria-label={foldLabel} onClick={() => handleOpen(!open)}>{open ? <FoldIcon /> : <UnfoldIcon />}</IconButton>
+        </Tooltip>
+      </Box>
+      <Box sx={{ width: CONTENT_WIDTH, maxWidth: `calc(100vw - ${2 * MARGIN + RAIL_WIDTH + 2}px)`, display: open ? 'flex' : 'none', flexDirection: 'column', minHeight: 0 }}>{shown}</Box>
     </Box>
   );
 

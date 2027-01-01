@@ -13,7 +13,7 @@ export const ID_CANVAS = 'dashcanvas';
 
 const SceneComponent = (props: ISceneProps) => {
 
-  const { controls, render, instant, moonView, exaggeration, left } = { ...props };
+  const { cameraView, render, instant, moonView, exaggeration, inset } = { ...props };
   const canvasRef = createRef<HTMLCanvasElement>();
 
   useEffect(() => {
@@ -30,7 +30,7 @@ const SceneComponent = (props: ISceneProps) => {
   return (
     <Canvas
       ref={canvasRef}
-      style={{ position: 'absolute', left, top: 0, height: '100%', width: `calc(100% - ${left}px)` }}
+      style={{ position: 'absolute', left: inset.left, top: 0, height: `calc(100% - ${inset.bottom}px)`, width: `calc(100% - ${inset.left}px)` }}
       gl={{
         preserveDrawingBuffer: true,
         /**
@@ -48,7 +48,7 @@ const SceneComponent = (props: ISceneProps) => {
     >
 
       <MoonComponent moonView={moonView} exaggeration={exaggeration} />
-      <ControlsComponent {...controls} />
+      <ControlsComponent cameraView={cameraView} />
       <RenderComponent {...render} instant={instant} moonView={moonView} />
 
       {/* <axesHelper /> */}

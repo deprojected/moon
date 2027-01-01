@@ -1,5 +1,5 @@
-import { Box, InputBase, InputBaseProps, Slider, SliderProps, Typography } from "@mui/material";
-import { KeyboardEvent, ReactNode, SelectHTMLAttributes, useEffect, useRef, useState } from "react";
+import { Box, Chip, InputBase, InputBaseProps, Slider, SliderProps, Switch, Typography } from "@mui/material";
+import { KeyboardEvent, ChangeEvent, ReactNode, SelectHTMLAttributes, useEffect, useRef, useState } from "react";
 import { FONT_FAMILY, UI_FONT_FAMILY } from "../utils/FontUtil";
 import { ACCENT, PANEL_TEXT, PANEL_TEXT_DIM } from "../utils/ThemeUtil";
 
@@ -22,14 +22,21 @@ const blurOnEnter = (e: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) =
     }
 };
 
+/**
+ * the root of a tab
+ */
+export const Pane = (props: { children: ReactNode }) => (
+    <Box sx={{ fontFamily: UI_FONT_FAMILY, fontSize: '14px', lineHeight: 1.4, color: PANEL_TEXT, pb: 1 }}>{props.children}</Box>
+);
+
 export const PaneSection = (props: { title: string }) => (
-    <Typography component="h2" sx={{ fontSize: '11px', fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', color: PANEL_TEXT_DIM, m: '14px 0 4px 0' }}>
+    <Typography component="h2" sx={{ fontSize: '11px', fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', color: PANEL_TEXT_DIM, m: '18px 0 6px 0', '&:first-of-type': { mt: '10px' } }}>
         {props.title}
     </Typography>
 );
 
-export const PaneRow = (props: { children: ReactNode }) => (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', minHeight: 48 }}>
+export const PaneRow = (props: { children: ReactNode, gap?: string }) => (
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: props.gap ?? '10px', minHeight: 48 }}>
         {props.children}
     </Box>
 );
@@ -95,13 +102,13 @@ const useDraft = <T,>(value: T, toText: (value: T) => string, parse: (text: stri
     };
 };
 
-export const PaneNumberField = (props: { value: number, min: number, max: number, decimals: number, label: string, width?: number, onChange: (value: number) => void }) => {
-    const { value, min, max, decimals, label, width, onChange } = props;
+export const PaneNumberField = (props: { value: number, min: number, max: number, decimals: number, label: string, width?: number, disabled?: boolean, onChange: (value: number) => void }) => {
+    const { value, min, max, decimals, label, width, disabled, onChange } = props;
     const draft = useDraft(value, String, text => {
         const parsed = parseFloat(text);
         return Number.isFinite(parsed) ? Number(Math.max(min, Math.min(max, parsed)).toFixed(decimals)) : undefined;
     }, onChange);
-    return <PaneField type="number" inputProps={{ min, max, step: 10 ** -decimals, 'aria-label': label }} {...draft} sx={width ? { width, flex: 'none' } : undefined} />;
+    return <PaneField type="number" disabled={disabled} inputProps={{ min, max, step: 10 ** -decimals, 'aria-label': label }} {...draft} sx={width ? { width, flex: 'none' } : undefined} />;
 };
 
 /**
@@ -115,8 +122,8 @@ export const PaneInstantField = (props: { value: number, label: string, onChange
     return <PaneField type="datetime-local" inputProps={{ min: '1900-01-01T00:00', max: '2100-12-31T23:59', 'aria-label': props.label }} {...draft} />;
 };
 
-export const PaneLabel = (props: { children: ReactNode }) => (
-    <Box component="span" sx={{ width: 48, flex: 'none', color: '#c9c6bf' }}>{props.children}</Box>
+export const PaneLabel = (props: { children: ReactNode, title?: string }) => (
+    <Box component="span" title={props.title} sx={{ width: 84, flex: 'none', color: '#c9c6bf' }}>{props.children}</Box>
 );
 
 /**
@@ -131,4 +138,64 @@ export const PaneSelect = (props: SelectHTMLAttributes<HTMLSelectElement>) => (
             background: PANE_FIELD_BACKGROUND, color: PANEL_TEXT, fontFamily: UI_FONT_FAMILY, fontSize: '14px', colorScheme: 'dark', outline: 'none', '&:focus-visible': { borderColor: ACCENT },
         }}
     />
+);
+
+/**
+ * a chip switched on and off, amber while on
+ */
+export const PaneToggleChip = (props: { on: boolean, label: string, title?: string, onToggle: () => void }) => (
+    <Chip
+        variant="outlined"
+        label={props.label}
+        title={props.title}
+        aria-pressed={props.on}
+        onClick={props.onToggle}
+        sx={props.on ? { borderColor: ACCENT, backgroundColor: 'rgba(230, 200, 74, 0.16)', color: '#f3dc80', '&&:hover': { backgroundColor: 'rgba(230, 200, 74, 0.24)' } } : undefined}
+    />
+);
+
+/**
+ * a slider and a field for the same value, with its unit
+ */
+export const PaneValueRow = (props: { label: string, title?: string, unit: string, value: number, min: number, max: number, step: number, decimals?: number, disabled?: boolean, before?: ReactNode, onChange: (value: number) => void }) => {
+    const { label, title, unit, value, min, max, step, decimals = 0, disabled, before, onChange } = props;
+    return (
+        <PaneRow>
+            <PaneLabel title={title}>{label}</PaneLabel>
+            {before}
+            <PaneSlider min={min} max={max} step={step} value={value} disabled={disabled} aria-label={label} onChange={(_e, v) => onChange(v as number)} />
+            <PaneNumberField label={`${label}, ${unit}`} min={min} max={max} decimals={decimals} value={value} width={76} disabled={disabled} onChange={onChange} />
+            <Box component="span" sx={{ color: PANEL_TEXT_DIM, width: 14, flex: 'none' }}>{unit}</Box>
+        </PaneRow>
+    );
+};
+
+/**
+ * a color swatch, the browser's color picker opens on a click
+ */
+export const PaneColor = (props: { value: number, label: string, disabled?: boolean, onChange: (color: number) => void }) => (
+    <Box
+        component="input"
+        type="color"
+        aria-label={props.label}
+        title={props.label}
+        disabled={props.disabled}
+        value={`#${props.value.toString(16).padStart(6, '0')}`}
+        onChange={(e: ChangeEvent<HTMLInputElement>) => props.onChange(parseInt(e.target.value.substring(1), 16))}
+        sx={{
+            width: 44, height: 44, flex: 'none', p: '3px', boxSizing: 'border-box', cursor: 'pointer', border: `1px solid ${PANE_FIELD_BORDER}`, borderRadius: '8px', background: PANE_FIELD_BACKGROUND,
+            '&::-webkit-color-swatch-wrapper': { p: 0 }, '&::-webkit-color-swatch': { border: 'none', borderRadius: '5px' }, '&::-moz-color-swatch': { border: 'none', borderRadius: '5px' },
+            '&:disabled': { opacity: 0.5, cursor: 'default' },
+        }}
+    />
+);
+
+/**
+ * a switch at the end of its row
+ */
+export const PaneSwitch = (props: { id: string, label: string, title?: string, checked: boolean, disabled?: boolean, onChange: (checked: boolean) => void }) => (
+    <PaneRow>
+        <Box component="label" htmlFor={props.id} title={props.title} sx={{ flex: 1, cursor: 'pointer' }}>{props.label}</Box>
+        <Switch id={props.id} checked={props.checked} disabled={props.disabled} onChange={e => props.onChange(e.target.checked)} />
+    </PaneRow>
 );

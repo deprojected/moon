@@ -3,12 +3,13 @@ import { DEFAULT_SETTINGS, SettingsUtil } from "./SettingsUtil";
 describe('SettingsUtil', () => {
 
     it('keeps what is usable', () => {
-        const settings = { observer: { lat: -33.87, lon: 151.21, height: 0 }, viewUp: 'north', exaggeration: 2.5, names: true, size: '9:16' };
+        const settings = { observer: { lat: -33.87, lon: 151.21, height: 0 }, viewUp: 'north', exaggeration: 2.5, names: true, labelStyle: { size: 18, color: 0x80c0ff, opacity: 0.5, lines: false }, size: '9:16' };
         expect(SettingsUtil.sanitize(JSON.parse(JSON.stringify(settings)))).toEqual(settings);
     });
 
     it('fills in what older versions did not store', () => {
-        const { names, size, exaggeration } = SettingsUtil.sanitize({ exaggeration: 2 });
+        const { names, labelStyle, size, exaggeration } = SettingsUtil.sanitize({ exaggeration: 2 });
+        expect(labelStyle).toEqual(DEFAULT_SETTINGS.labelStyle);
         expect({ names, size, exaggeration }).toEqual({ names: false, size: '16:10', exaggeration: 2 });
     });
 

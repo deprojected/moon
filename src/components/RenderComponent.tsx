@@ -6,7 +6,7 @@ import { ICaptureApi, ICaptureJob } from '../types/ICaptureApi';
 import { IInstantProps, IMoonViewProps } from '../types/ISceneProps';
 import { CaptureFrameUtil, ICaptureSize } from '../utils/CaptureFrameUtil';
 import { loadFont } from '../utils/FontUtil';
-import { FrameInfoUtil } from '../utils/FrameInfoUtil';
+import { FrameInfoUtil, ILabelStyle } from '../utils/FrameInfoUtil';
 import { LabelUtil } from '../utils/LabelUtil';
 import { MoonViewUtil } from '../utils/MoonViewUtil';
 import { SequenceUtil } from '../utils/SequenceUtil';
@@ -21,10 +21,11 @@ export interface IRenderProps {
    * whether the maria are named
    */
   names: boolean;
+  labelStyle: ILabelStyle;
   /**
-   * shape of the captured frames, marked on screen, undefined while nothing is to be captured
+   * size of the captured frames, their shape is marked on screen
    */
-  frame: ICaptureSize | undefined;
+  frame: ICaptureSize;
   captureRef: MutableRefObject<ICaptureApi | undefined>;
   handleInstant: (instant: number) => void;
 }
@@ -44,7 +45,7 @@ const SUPERSAMPLING = 2;
  */
 const RenderComponent = (props: IRenderProps & IInstantProps & IMoonViewProps) => {
 
-  const { instant, moonView, place, names, frame, captureRef, handleInstant } = props;
+  const { instant, moonView, place, names, labelStyle, frame, captureRef, handleInstant } = props;
   const { camera, gl, scene, size, viewport, invalidate } = useThree();
 
   const composerRef = useRef<EffectComposer | undefined>(undefined);
@@ -70,7 +71,8 @@ const RenderComponent = (props: IRenderProps & IInstantProps & IMoonViewProps) =
     FrameInfoUtil.draw(context, {
       instant: current.instant,
       place: current.place,
-      labels: current.names ? LabelUtil.toLabels(view, current.moonView, MoonViewUtil.toScale(current.moonView, camera), width, height) : []
+      labels: current.names ? LabelUtil.toLabels(view, current.moonView, MoonViewUtil.toScale(current.moonView), width, height, current.labelStyle.size) : [],
+      labelStyle: current.labelStyle
     }, width, height);
     context.restore();
   };
@@ -83,7 +85,7 @@ const RenderComponent = (props: IRenderProps & IInstantProps & IMoonViewProps) =
     const { width, height } = output ?? size;
     const { frame: shape } = propsRef.current;
     perspective.aspect = width / height;
-    perspective.fov = CaptureFrameUtil.toCameraFov(FOV, perspective.aspect, output ?? shape ?? { id: 'view', width, height });
+    perspective.fov = CaptureFrameUtil.toCameraFov(FOV, perspective.aspect, output ?? shape);
     perspective.updateProjectionMatrix();
     const pixelRatio = output ? SUPERSAMPLING : viewport.dpr;
     if (gl.getPixelRatio() !== pixelRatio) {
@@ -244,7 +246,7 @@ const RenderComponent = (props: IRenderProps & IInstantProps & IMoonViewProps) =
       waitingRef.current = undefined;
     }
     invalidate();
-  }, [instant, moonView, place, names, invalidate]);
+  }, [instant, moonView, place, names, labelStyle, invalidate]);
 
   useFrame(() => {
 
@@ -253,8 +255,7 @@ const RenderComponent = (props: IRenderProps & IInstantProps & IMoonViewProps) =
     }
     composerRef.current.render();
 
-    const output = frame ?? { id: 'view', width: size.width, height: size.height };
-    const rect = CaptureFrameUtil.getCaptureRect(size.width, size.height, output);
+    const rect = CaptureFrameUtil.getCaptureRect(size.width, size.height, frame);
     const overlay = overlayRef.current;
     const width = Math.round(rect.w * viewport.dpr);
     const height = Math.round(rect.h * viewport.dpr);
@@ -262,10 +263,10 @@ const RenderComponent = (props: IRenderProps & IInstantProps & IMoonViewProps) =
       overlay.width = width;
       overlay.height = height;
     }
-    Object.assign(overlay.style, { left: `${rect.x}px`, top: `${rect.y}px`, width: `${rect.w}px`, height: `${rect.h}px`, outline: frame ? '1px dashed rgba(230, 200, 74, 0.6)' : 'none', outlineOffset: '-1px' });
+    Object.assign(overlay.style, { left: `${rect.x}px`, top: `${rect.y}px`, width: `${rect.w}px`, height: `${rect.h}px`, outline: '1px dashed rgba(230, 200, 74, 0.6)', outlineOffset: '-1px', boxShadow: '0 0 0 100vmax rgba(0, 0, 0, 0.35)' });
     const context = overlay.getContext('2d')!;
     context.clearRect(0, 0, width, height);
-    drawInfo(context, { id: output.id, width, height });
+    drawInfo(context, { id: frame.id, width, height });
 
   }, 2);
 

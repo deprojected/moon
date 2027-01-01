@@ -1,14 +1,22 @@
-import { CssBaseline, ThemeProvider, useMediaQuery } from '@mui/material';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import PanelComponent from './components/PanelComponent';
+import { Box, Button, CssBaseline, ThemeProvider, useMediaQuery } from '@mui/material';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import CapturePanelComponent from './components/CapturePanelComponent';
+import HelpComponent from './components/HelpComponent';
+import PanelComponent, { TPanelTab } from './components/PanelComponent';
 import SceneComponent from './components/SceneComponent';
+import StylePanelComponent from './components/StylePanelComponent';
+import ViewPanelComponent from './components/ViewPanelComponent';
 import "./styles.css";
 import { ICaptureApi } from './types/ICaptureApi';
+import { IInset } from './types/ISceneProps';
+import { CameraView } from './utils/CameraView';
 import { CaptureFrameUtil } from './utils/CaptureFrameUtil';
 import { EarthUtil } from './utils/EarthUtil';
+import { FONT_FAMILY } from './utils/FontUtil';
 import { MoonViewUtil } from './utils/MoonViewUtil';
 import { ISettings, SettingsUtil } from './utils/SettingsUtil';
-import { PANEL_WIDTH, PHONE_QUERY, ThemeUtil } from './utils/ThemeUtil';
+import { PHONE_QUERY, ThemeUtil } from './utils/ThemeUtil';
+import { TimeUtil } from './utils/TimeUtil';
 
 const theme = ThemeUtil.getTheme();
 
@@ -16,19 +24,56 @@ function App() {
 
   const [instant, setInstant] = useState<number>(() => Date.now());
   const [settings, setSettings] = useState<ISettings>(() => SettingsUtil.load());
-  // on phones the panel lies over the moon, so it is closed at first
-  const phone = useMediaQuery(PHONE_QUERY, { noSsr: true });
-  const [open, setOpen] = useState<boolean>(!phone);
-  // the frame is marked while the settings of the video are open
-  const [captureOpen, setCaptureOpen] = useState<boolean>(false);
+  const [cameraView] = useState(() => new CameraView());
+  const { home } = useSyncExternalStore(cameraView.subscribe, cameraView.getState);
   const captureRef = useRef<ICaptureApi | undefined>(undefined);
 
-  const { observer, viewUp, exaggeration, names, size } = settings;
+  const phone = useMediaQuery(PHONE_QUERY, { noSsr: true });
+  const [tab, setTab] = useState<TPanelTab>('view');
+  // on phones the moon is shown first
+  const [open, setOpen] = useState<boolean>(!phone);
+  const [inset, setInset] = useState<IInset>({ left: 0, bottom: 0 });
+  const [footerTarget, setFooterTarget] = useState<HTMLElement | null>(null);
+  /**
+   * number of frames done, undefined while no video is rendered
+   */
+  const [progress, setProgress] = useState<number>();
+  const rendering = progress !== undefined;
+
+  const { observer, viewUp, exaggeration, names, labelStyle } = settings;
+  const size = CaptureFrameUtil.toSize(settings.size);
   const moonView = useMemo(() => MoonViewUtil.toView(instant, observer, viewUp), [instant, observer, viewUp]);
 
   useEffect(() => SettingsUtil.save(settings), [settings]);
 
-  const handleStepForward = useCallback((millis: number) => setInstant(current => current + millis), []);
+  const handleSettings = (changes: Partial<ISettings>) => setSettings(current => ({ ...current, ...changes }));
+  const handleTab = (next: TPanelTab) => {
+    setTab(next);
+    setOpen(true);
+  };
+  const handlePicture = useCallback(() => {
+    captureRef.current?.savePicture(size).catch(error => console.error('the picture could not be saved', error));
+  }, [size]);
+
+  useEffect(() => {
+    const handleKeyUp = (e: KeyboardEvent) => {
+      // letters typed into a field of the panel are no shortcuts
+      if (rendering || e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement && e.target.type !== 'range' && e.target.type !== 'checkbox') {
+        return;
+      }
+      if (e.key === 'f') {
+        setInstant(current => current + TimeUtil.MILLISECONDS_PER_HOUR);
+      } else if (e.key === 'p') {
+        handlePicture();
+      } else if (e.key === 'h') {
+        handleTab('help');
+      }
+    };
+    window.addEventListener('keyup', handleKeyUp);
+    return () => window.removeEventListener('keyup', handleKeyUp);
+  }, [rendering, handlePicture]);
+
+  const stepHour = (hours: number) => setInstant(instant + hours * TimeUtil.MILLISECONDS_PER_HOUR);
 
   return (
     <ThemeProvider theme={theme}>
@@ -37,28 +82,45 @@ function App() {
         instant={instant}
         moonView={moonView}
         exaggeration={exaggeration}
-        left={open && !phone ? PANEL_WIDTH + 24 : 0}
-        controls={{ handleStepForward }}
-        render={{
-          place: EarthUtil.toText(observer.lat, observer.lon),
-          names,
-          frame: captureOpen ? CaptureFrameUtil.toSize(size) : undefined,
-          captureRef,
-          handleInstant: setInstant
-        }}
+        inset={inset}
+        cameraView={cameraView}
+        render={{ place: EarthUtil.toText(observer.lat, observer.lon), names, labelStyle, frame: size, captureRef, handleInstant: setInstant }}
       />
       <PanelComponent
-        instant={instant}
-        moonView={moonView}
+        tab={tab}
         open={open}
-        captureOpen={captureOpen}
-        captureRef={captureRef}
-        settings={settings}
+        handleTab={handleTab}
         handleOpen={setOpen}
-        handleCaptureOpen={setCaptureOpen}
-        handleInstant={setInstant}
-        handleStepForward={handleStepForward}
-        handleSettings={changes => setSettings(current => ({ ...current, ...changes }))}
+        rendering={rendering}
+        home={home}
+        handleReset={cameraView.reset}
+        handlePicture={handlePicture}
+        handleInset={setInset}
+        panes={{
+          view: <ViewPanelComponent instant={instant} moonView={moonView} settings={settings} cameraView={cameraView} handleInstant={setInstant} handleSettings={handleSettings} />,
+          style: <StylePanelComponent settings={settings} handleSettings={handleSettings} />,
+          capture: <CapturePanelComponent
+            instant={instant}
+            settings={settings}
+            captureRef={captureRef}
+            progress={progress}
+            footerTarget={footerTarget}
+            handleProgress={setProgress}
+            handleInstant={setInstant}
+            handleSettings={handleSettings}
+          />,
+          help: <HelpComponent />
+        }}
+        captureFooter={<div ref={setFooterTarget} />}
+        peek={
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Button aria-label="one hour back" disabled={rendering} onClick={() => stepHour(-1)}>−1 h</Button>
+            <Box sx={{ flex: 1, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: FONT_FAMILY, fontSize: '15px', background: '#2a2a27', border: '1px solid #3a3a36', borderRadius: '10px' }}>
+              {new Date(instant).toISOString().substring(5, 16).replace('T', ' ')} UTC
+            </Box>
+            <Button aria-label="one hour on" disabled={rendering} onClick={() => stepHour(1)}>+1 h</Button>
+          </Box>
+        }
       />
     </ThemeProvider>
   );

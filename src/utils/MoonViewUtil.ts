@@ -69,11 +69,10 @@ export class MoonViewUtil {
     }
 
     /**
-     * size of the moon in the scene, where the camera stays at the same distance
+     * size of the moon in the scene, where the camera stays at the same distance, the same from all sides, so the moon keeps its size while the view is turned
      */
-    static toScale(moonView: IMoonView, camera: { position: { x: number } }): number {
-        const nearSide = MEAN_DISTANCE_KM / moonView.distanceKm;
-        return camera.position.x < 0 ? nearSide : 1 / nearSide;
+    static toScale(moonView: IMoonView): number {
+        return MEAN_DISTANCE_KM / moonView.distanceKm;
     }
 
     /**

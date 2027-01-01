@@ -1,7 +1,7 @@
 import { IRenderProps } from "../components/RenderComponent";
 import { IMoonMaps } from "../utils/useMoonMaps";
 import { IMoonView } from "./IMoonView";
-import { IControlsProps } from "./IControlsProps";
+import { CameraView } from "../utils/CameraView";
 
 export interface IInstantProps {
   instant: number;
@@ -28,11 +28,16 @@ export interface IMapsProps {
   maps: IMoonMaps | undefined;
 }
 
+export interface IInset {
+  left: number;
+  bottom: number;
+}
+
 export interface ISceneProps extends IInstantProps, IMoonViewProps, IReliefProps {
   /**
    * pixels left free for the panel
    */
-  left: number;
-  controls: IControlsProps;
+  inset: IInset;
+  cameraView: CameraView;
   render: IRenderProps;
 }

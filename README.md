@@ -12,11 +12,12 @@ Time ranges can be exported as MP4 videos, encoded in the browser.
 - Position, libration and light of the moon calculated for the place and time (via `astronomy-engine`)
 - The moon as it stands in the sky of the place, or with celestial north up
 - Relief measured by the Lunar Orbiter Laser Altimeter, with shadows, true to scale or up to 10 times higher
-- Names of the maria
+- Names of the maria, with their size, color, opacity and leader lines
+- The view can be turned, moved and zoomed, and set back to the view from the place
 - Export: MP4 videos of a range of time encoded in the browser (WebCodecs, via `mediabunny`), optionally only while the moon is above the horizon, and single pictures as PNG, in 16:10, 16:9, 1:1 and 9:16
 - Place and settings are kept in the browser's local storage, nothing is sent anywhere
 
-The key `f` moves the time one hour forward.
+The panel has the tabs View, Style, Capture and Help. Keys: `f` one hour forward, `p` save a picture, `h` help.
 
 ## Getting started
 

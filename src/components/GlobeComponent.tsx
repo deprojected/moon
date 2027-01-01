@@ -16,7 +16,7 @@ function GlobeComponent(props: IMoonViewProps & IReliefProps & IMapsProps) {
 
     const { moonView, exaggeration, maps } = { ...props };
 
-    const { camera, invalidate } = useThree();
+    const { invalidate } = useThree();
 
     // not a memo: the compiled material keeps the first uniforms
     const [uniforms] = useState(() => MoonShaderUtil.createUniforms());
@@ -24,7 +24,7 @@ function GlobeComponent(props: IMoonViewProps & IReliefProps & IMapsProps) {
 
     const quaternion = useMemo(() => new Quaternion().setFromRotationMatrix(moonView.rotation), [moonView]);
 
-    const scale = useMemo(() => MoonViewUtil.toScale(moonView, camera), [moonView, camera]);
+    const scale = MoonViewUtil.toScale(moonView);
 
     const displacement = ReliefUtil.toDisplacement(exaggeration);
 
