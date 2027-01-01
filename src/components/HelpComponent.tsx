@@ -31,14 +31,14 @@ const HelpComponent = () => (
     <Terms rows={[['f', 'one hour forward'], ['p', 'save the view as a picture'], ['h', 'this help']]} />
     <PaneSection title="tabs" />
     <Terms rows={[
-      ['View', 'the location (click the globe or type it), the time and the camera'],
+      ['View', 'where the moon is viewed from (a location, click the globe or type it, or the earth\'s center), the time and the camera'],
       ['Style', 'the relief, the names of the maria and the orbit diagram'],
       ['Capture', 'videos of a range of time, encoded in the browser, and the size of pictures']
     ]} />
     <PaneSection title="daily wobble" />
     <PaneNote>
       The turning earth carries your location closer to the moon and to its side every day, so the moon changes its size by about 2 % and shows a little more of one edge or the other.
-      In videos of many days this looks like a wobble. Seen from the earth's center (View, camera) only the slow changes of the month are left.
+      In videos of many days this looks like a wobble. Seen from the earth's center (at the top of the View tab) only the slow changes of the month are left.
     </PaneNote>
     <PaneSection title="orbit diagram" />
     <PaneNote>

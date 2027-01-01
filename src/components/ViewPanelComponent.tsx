@@ -35,12 +35,13 @@ const ViewPanelComponent = (props: IViewPanelProps) => {
   const { instant, moonView, settings, cameraView, handleInstant, handleSettings } = props;
   const { observer, viewUp, viewFrom } = settings;
   const center = viewFrom === 'center';
+  const distance = Math.round(moonView.distanceKm).toLocaleString('en-US');
   const { azimuth, elevation, home } = useSyncExternalStore(cameraView.subscribe, cameraView.getState);
   const [centerCount, setCenterCount] = useState<number>(0);
 
   const handlePlace = (lat: number, lon: number) => {
     // heights of places are not known here, they change the view by less than can be seen
-    handleSettings({ observer: { lat, lon, height: 0 }, viewFrom: 'place' });
+    handleSettings({ observer: { lat, lon, height: 0 } });
     // a new place is picked to see the moon from there
     cameraView.reset();
   };
@@ -52,19 +53,25 @@ const ViewPanelComponent = (props: IViewPanelProps) => {
   return (
     <Pane>
 
-      <PaneSection title="location" />
-      <EarthComponent observer={observer} centerCount={centerCount} handlePlace={handlePlace} />
-      <PaneRow>
-        <PaneNumberField label="latitude, degrees north" value={observer.lat} min={-90} max={90} decimals={2} onChange={lat => handleField(lat, observer.lon)} />
-        <Box component="span" sx={{ color: PANEL_TEXT_DIM }}>°N</Box>
-        <PaneNumberField label="longitude, degrees east" value={observer.lon} min={-180} max={180} decimals={2} onChange={lon => handleField(observer.lat, lon)} />
-        <Box component="span" sx={{ color: PANEL_TEXT_DIM }}>°E</Box>
+      <PaneSection title="viewed from" />
+      <PaneRow gap="6px">
+        <PaneToggleChip label="location" title="as seen from the place, which the turning earth moves a little every day" on={!center} onToggle={() => handleSettings({ viewFrom: 'place' })} />
+        <PaneToggleChip label="earth's center" title="without the daily change of size and angle, for videos of many days" on={center} onToggle={() => handleSettings({ viewFrom: 'center' })} />
       </PaneRow>
-      <PaneNote>
-        {moonView.altitude >= 0
-          ? `The moon is ${moonView.altitude.toFixed(0)}° above the horizon`
-          : `The moon is below the horizon (−${(-moonView.altitude).toFixed(0)}°)`}, {Math.round(moonView.distanceKm).toLocaleString('en-US')} km {center ? 'from the earth\'s center' : 'away'}.
-      </PaneNote>
+      {center ? <PaneNote>The moon is {distance} km from the earth's center.</PaneNote> : <>
+        <EarthComponent observer={observer} centerCount={centerCount} handlePlace={handlePlace} />
+        <PaneRow>
+          <PaneNumberField label="latitude, degrees north" value={observer.lat} min={-90} max={90} decimals={2} onChange={lat => handleField(lat, observer.lon)} />
+          <Box component="span" sx={{ color: PANEL_TEXT_DIM }}>°N</Box>
+          <PaneNumberField label="longitude, degrees east" value={observer.lon} min={-180} max={180} decimals={2} onChange={lon => handleField(observer.lat, lon)} />
+          <Box component="span" sx={{ color: PANEL_TEXT_DIM }}>°E</Box>
+        </PaneRow>
+        <PaneNote>
+          {moonView.altitude >= 0
+            ? `The moon is ${moonView.altitude.toFixed(0)}° above the horizon`
+            : `The moon is below the horizon (−${(-moonView.altitude).toFixed(0)}°)`}, {distance} km away.
+        </PaneNote>
+      </>}
 
       <PaneSection title="time" />
       <PaneRow>
@@ -77,11 +84,6 @@ const ViewPanelComponent = (props: IViewPanelProps) => {
       </PaneRow>
 
       <PaneSection title="camera" />
-      <PaneRow gap="6px">
-        <PaneLabel title="where the moon is seen from">from</PaneLabel>
-        <PaneToggleChip label="location" title="as seen from the place, which the turning earth moves a little every day" on={!center} onToggle={() => handleSettings({ viewFrom: 'place' })} />
-        <PaneToggleChip label="earth's center" title="without the daily change of size and angle, for videos of many days" on={center} onToggle={() => handleSettings({ viewFrom: 'center' })} />
-      </PaneRow>
       <PaneRow gap="6px">
         <PaneLabel title="what is up in the picture">up</PaneLabel>
         <PaneToggleChip label="north" title="celestial north is up, as on most maps and pictures" on={center || viewUp === 'north'} onToggle={() => handleSettings({ viewUp: 'north' })} />
