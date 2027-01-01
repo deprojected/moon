@@ -2,6 +2,7 @@ import { Box, Button, CssBaseline, ThemeProvider, useMediaQuery } from '@mui/mat
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import CapturePanelComponent from './components/CapturePanelComponent';
 import HelpComponent from './components/HelpComponent';
+import LoadingComponent from './components/LoadingComponent';
 import PanelComponent, { TPanelTab } from './components/PanelComponent';
 import SceneComponent from './components/SceneComponent';
 import StylePanelComponent from './components/StylePanelComponent';
@@ -13,6 +14,7 @@ import { CameraView } from './utils/CameraView';
 import { CaptureFrameUtil } from './utils/CaptureFrameUtil';
 import { EarthUtil } from './utils/EarthUtil';
 import { FONT_FAMILY } from './utils/FontUtil';
+import { LoadProgress } from './utils/LoadProgress';
 import { MoonViewUtil } from './utils/MoonViewUtil';
 import { ISettings, SettingsUtil } from './utils/SettingsUtil';
 import { PHONE_QUERY, ThemeUtil } from './utils/ThemeUtil';
@@ -31,6 +33,8 @@ function App() {
   const [cameraView] = useState(() => new CameraView());
   const home = useSyncExternalStore(cameraView.subscribe, () => cameraView.getState().home);
   const turned = useSyncExternalStore(cameraView.subscribe, () => cameraView.getState().turned);
+  const [loadProgress] = useState(() => new LoadProgress());
+  const ready = useSyncExternalStore(loadProgress.subscribe, () => loadProgress.getState().stage === 'complete');
   const captureRef = useRef<ICaptureApi | undefined>(undefined);
 
   const phone = useMediaQuery(PHONE_QUERY, { noSsr: true });
@@ -68,7 +72,7 @@ function App() {
       }
       if (e.key === 'f') {
         setInstant(current => current + TimeUtil.MILLISECONDS_PER_HOUR);
-      } else if (e.key === 'p') {
+      } else if (e.key === 'p' && ready) {
         handlePicture();
       } else if (e.key === 'h') {
         handleTab('help');
@@ -76,7 +80,7 @@ function App() {
     };
     window.addEventListener('keyup', handleKeyUp);
     return () => window.removeEventListener('keyup', handleKeyUp);
-  }, [rendering, handlePicture]);
+  }, [rendering, ready, handlePicture]);
 
   const stepHour = (hours: number) => setInstant(instant + hours * TimeUtil.MILLISECONDS_PER_HOUR);
 
@@ -89,14 +93,17 @@ function App() {
         exaggeration={exaggeration}
         inset={inset}
         cameraView={cameraView}
+        loadProgress={loadProgress}
         render={{ place: turned ? TURNED_NOTICE : `viewed from: ${EarthUtil.toText(observer.lat, observer.lon)}`, names, labelStyle, frame: size, captureRef, handleInstant: setInstant }}
       />
+      <LoadingComponent loadProgress={loadProgress} inset={inset} />
       <PanelComponent
         tab={tab}
         open={open}
         handleTab={handleTab}
         handleOpen={setOpen}
         rendering={rendering}
+        ready={ready}
         home={home}
         handleReset={cameraView.reset}
         handlePicture={handlePicture}
@@ -108,6 +115,7 @@ function App() {
             instant={instant}
             settings={settings}
             captureRef={captureRef}
+            ready={ready}
             progress={progress}
             footerTarget={footerTarget}
             handleProgress={setProgress}

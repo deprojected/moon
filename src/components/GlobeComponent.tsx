@@ -39,7 +39,9 @@ function GlobeComponent(props: IMoonViewProps & IReliefProps & IMapsProps) {
             {
                 maps ? <mesh rotation={[0, Math.PI, 0]} castShadow={true} receiveShadow={true} frustumCulled={false}>
                     <sphereGeometry args={[ReliefUtil.RADIUS, ...SEGMENTS]} />
+                    {/* a new material once the relief is there, the shader of the first was compiled without displacement */}
                     <meshLambertMaterial
+                        key={maps.heights ? 'relief' : 'smooth'}
                         map={maps.color}
                         displacementMap={maps.heights}
                         displacementScale={displacement.scale}

@@ -10,6 +10,23 @@ export const PANEL_BORDER = '#33332f';
 export const PANEL_DIVIDER = '#2c2c29';
 export const PANEL_TEXT = '#e8e6e1';
 export const PANEL_TEXT_DIM = '#a3a09a';
+export const WARNING_COLOR = '#e6744a';
+
+/**
+ * a card floating over the picture outside the panel, in the panel's look
+ */
+export const FLOAT_CARD_SX = {
+    boxSizing: 'border-box',
+    padding: '12px 16px',
+    backgroundColor: PANEL_BACKGROUND,
+    border: `1px solid ${PANEL_BORDER}`,
+    borderRadius: '14px',
+    boxShadow: '0 10px 30px rgba(0, 0, 0, 0.5)',
+    color: PANEL_TEXT,
+    fontFamily: UI_FONT_FAMILY,
+    fontSize: '14px',
+    lineHeight: 1.45,
+} as const;
 
 /**
  * the mui theme: dark, with the amber accent of the app

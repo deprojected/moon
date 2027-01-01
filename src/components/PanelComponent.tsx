@@ -32,6 +32,10 @@ interface IPanelProps {
    */
   rendering: boolean;
   /**
+   * false while the relief is still loading, pictures would lack it
+   */
+  ready: boolean;
+  /**
    * whether the moon is shown as seen from the place, there is nothing to reset then
    */
   home: boolean;
@@ -69,7 +73,7 @@ const SHEET_SHARE = 0.55;
  */
 const PanelComponent = (props: IPanelProps) => {
 
-  const { tab, open, handleTab, handleOpen, panes, captureFooter, peek, rendering, home, handleReset, handlePicture, handleInset } = props;
+  const { tab, open, handleTab, handleOpen, panes, captureFooter, peek, rendering, ready, home, handleReset, handlePicture, handleInset } = props;
   const phone = useMediaQuery(PHONE_QUERY, { noSsr: true });
   const [full, setFull] = useState<boolean>(false);
   const panelRef = useRef<HTMLElement>(null);
@@ -97,7 +101,7 @@ const PanelComponent = (props: IPanelProps) => {
 
   const actions = [
     { label: 'back to the view from the location', icon: <CenterIcon />, disabled: rendering || home, onClick: handleReset },
-    { label: 'save the current view as a picture (PNG) [p]', icon: <ScreenshotIcon />, disabled: rendering, onClick: handlePicture }
+    { label: 'save the current view as a picture (PNG) [p]', icon: <ScreenshotIcon />, disabled: rendering || !ready, onClick: handlePicture }
   ];
 
   const shown = <>

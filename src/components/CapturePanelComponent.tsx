@@ -15,6 +15,10 @@ interface ICapturePanelProps {
   settings: ISettings;
   captureRef: RefObject<ICaptureApi | undefined>;
   /**
+   * false while the relief is still loading, videos would lack it
+   */
+  ready: boolean;
+  /**
    * number of frames done, undefined while nothing is rendered
    */
   progress: number | undefined;
@@ -38,7 +42,7 @@ const MONO_SX = { fontFamily: FONT_FAMILY, fontSize: '13px', color: PANEL_TEXT_D
  */
 const CapturePanelComponent = (props: ICapturePanelProps) => {
 
-  const { instant, settings, captureRef, progress, footerTarget, handleProgress, handleInstant, handleSettings } = props;
+  const { instant, settings, captureRef, ready, progress, footerTarget, handleProgress, handleInstant, handleSettings } = props;
 
   // a day from now on at first
   const [sequence, setSequence] = useState<ISequence>(() => {
@@ -90,7 +94,7 @@ const CapturePanelComponent = (props: ICapturePanelProps) => {
       <IconButton aria-label="next frame" disabled={frame >= last} onClick={() => showFrame(frame + 1)}>▸</IconButton>
       <Box component="span" sx={{ ...MONO_SX, minWidth: 84, textAlign: 'right' }}>{count ? frame + 1 : 0} / {count}</Box>
     </PaneRow>
-    <Button fullWidth disabled={count < 2} onClick={handleRender} sx={count < 2 ? undefined : { borderColor: ACCENT, color: '#f3dc80' }}>render {count.toLocaleString('en-US')} frames as mp4</Button>
+    <Button fullWidth disabled={count < 2 || !ready} title={ready ? undefined : 'available once the relief is loaded'} onClick={handleRender} sx={count < 2 || !ready ? undefined : { borderColor: ACCENT, color: '#f3dc80' }}>render {count.toLocaleString('en-US')} frames as mp4</Button>
     {message ? <div role="status"><PaneNote>{message}</PaneNote></div> : null}
   </>;
 

@@ -2,6 +2,8 @@ import { useThree } from "@react-three/fiber";
 import { useEffect, useState } from "react";
 import { ClampToEdgeWrapping, DataTexture, FloatType, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, NearestFilter, PixelFormat, RedFormat, RepeatWrapping, RGFormat, SRGBColorSpace, Texture, TextureDataType, TextureLoader, WebGLRenderer } from "three";
 import { AssetUtil } from "./AssetUtil";
+import { FetchUtil } from "./FetchUtil";
+import { LoadProgress } from "./LoadProgress";
 import { IRelief } from "./ReliefUtil";
 
 /**
@@ -9,13 +11,20 @@ import { IRelief } from "./ReliefUtil";
  */
 export interface IMoonMaps {
     color: Texture;
-    heights: Texture;
-    slopes: Texture;
+    /**
+     * undefined until the relief is loaded, the moon is a smooth ball until then
+     */
+    heights?: Texture;
+    slopes?: Texture;
 }
 
-const loadRelief = (url: string): Promise<IRelief> => new Promise((resolve, reject) => {
+const loadRelief = (url: string, onProgress: (loaded: number, total: number) => void): Promise<IRelief> => new Promise((resolve, reject) => {
     const worker = new Worker(new URL('./ReliefWorker.ts', import.meta.url), { type: 'module' });
-    worker.onmessage = (e: MessageEvent<{ relief?: IRelief, error?: string }>) => {
+    worker.onmessage = (e: MessageEvent<{ relief?: IRelief, error?: string, loaded?: number, total?: number }>) => {
+        if (e.data.loaded !== undefined) {
+            onProgress(e.data.loaded, e.data.total ?? 0);
+            return;
+        }
         worker.terminate();
         if (e.data.relief) {
             resolve(e.data.relief);
@@ -38,50 +47,73 @@ const createTexture = (data: Float32Array | Uint16Array, relief: IRelief, format
     return texture;
 };
 
-const loadMaps = async (gl: WebGLRenderer): Promise<IMoonMaps> => {
+const loadColor = async (gl: WebGLRenderer, onProgress: (loaded: number, total: number) => void): Promise<Texture> => {
+    const url = URL.createObjectURL(await FetchUtil.fetchBlob(AssetUtil.url('images/color_land.jpg'), onProgress));
+    try {
+        const color = await new TextureLoader().loadAsync(url);
+        color.colorSpace = SRGBColorSpace;
+        color.wrapS = RepeatWrapping;
+        color.anisotropy = toAnisotropy(gl);
+        return color;
+    } finally {
+        URL.revokeObjectURL(url);
+    }
+};
 
-    const [relief, color] = await Promise.all([
-        loadRelief(AssetUtil.url('images/map_bump_land.png')),
-        new TextureLoader().loadAsync(AssetUtil.url('images/color_land.jpg'))
-    ]);
+const toAnisotropy = (gl: WebGLRenderer): number => Math.min(8, gl.capabilities.getMaxAnisotropy());
+
+const toReliefMaps = (gl: WebGLRenderer, relief: IRelief): Pick<IMoonMaps, 'heights' | 'slopes'> => {
 
     const heights = createTexture(relief.heights, relief, RedFormat, FloatType);
     const filter = gl.extensions.has('OES_texture_float_linear') ? LinearFilter : NearestFilter;
     heights.minFilter = filter;
     heights.magFilter = filter;
 
-    const anisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy());
     const slopes = createTexture(relief.slopes, relief, RGFormat, HalfFloatType);
     slopes.magFilter = LinearFilter;
     slopes.minFilter = LinearMipmapLinearFilter;
     slopes.generateMipmaps = true;
-    slopes.anisotropy = anisotropy;
+    slopes.anisotropy = toAnisotropy(gl);
 
-    color.colorSpace = SRGBColorSpace;
-    color.wrapS = RepeatWrapping;
-    color.anisotropy = anisotropy;
-
-    return { color, heights, slopes };
+    return { heights, slopes };
 
 };
 
 /**
- * the textures of the moon, undefined until all of them are loaded
+ * the textures of the moon, undefined until the color map is loaded
+ * the relief, more than twice as large, is only asked for then: side by side both would take as long, and the moon be seen later
  */
-export const useMoonMaps = (): IMoonMaps | undefined => {
+export const useMoonMaps = (loadProgress: LoadProgress): IMoonMaps | undefined => {
 
     const { gl } = useThree();
     const [maps, setMaps] = useState<IMoonMaps>();
 
     useEffect(() => {
         let active = true;
-        loadMaps(gl)
-            .then(loaded => active && setMaps(loaded))
-            .catch(error => console.error('the maps of the moon could not be loaded', error));
+        const onProgress = (loaded: number, total: number) => active && loadProgress.setBytes(loaded, total);
+        const load = async () => {
+            const color = await loadColor(gl, onProgress);
+            if (!active) {
+                return;
+            }
+            setMaps({ color });
+            loadProgress.setStage('relief');
+            const relief = await loadRelief(AssetUtil.url('images/map_bump_land.png'), onProgress);
+            if (active) {
+                setMaps({ color, ...toReliefMaps(gl, relief) });
+                loadProgress.setStage('complete');
+            }
+        };
+        load().catch(error => {
+            console.error('the maps of the moon could not be loaded', error);
+            if (active) {
+                loadProgress.setStage('failed', error instanceof Error ? error.message : String(error));
+            }
+        });
         return () => {
             active = false;
         };
-    }, [gl]);
+    }, [gl, loadProgress]);
 
     return maps;
 

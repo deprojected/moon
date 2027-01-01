@@ -25,6 +25,7 @@ main.tsx → App.tsx                 (owns the state: instant, settings, panel, 
 - **Panel inset:** the panel reports what it covers, the canvas takes the rest of the window.
 - **Astronomy:** all of it is in `MoonViewUtil.toView(instant, observer, up)`: libration, sun, tilt, distance, altitude. Times are ms since epoch, shown in UTC.
 - **Relief:** the 16-bit heightmap is decoded in a worker (`ReliefWorker`, `PngUtil`), as browsers reduce it to 8 bits. `MoonShaderUtil` takes normals from the slopes.
+- **Loading:** `useMoonMaps` loads the color map first, the moon is shown smooth with it, then the relief (23 MB). `LoadProgress` carries the state to `LoadingComponent`; pictures and videos wait for the relief.
 - **Frame info:** `FrameInfoUtil` draws date, time, place, signature and names on screen and into captured frames, in layout units (shorter side 800, see `CaptureFrameUtil`).
 - **Persistence:** `localStorage` key `moon.settings.v1`, `SettingsUtil.sanitize` must keep accepting what older versions stored.
 - **Assets:** always reference files in `public/` through `AssetUtil.url(path)`, it adds the base path. Nothing is fetched from third parties; credit any new source in the help and the README.

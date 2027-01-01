@@ -13,7 +13,7 @@ export const ID_CANVAS = 'dashcanvas';
 
 const SceneComponent = (props: ISceneProps) => {
 
-  const { cameraView, render, instant, moonView, exaggeration, inset } = { ...props };
+  const { cameraView, loadProgress, render, instant, moonView, exaggeration, inset } = { ...props };
   const canvasRef = createRef<HTMLCanvasElement>();
 
   useEffect(() => {
@@ -47,7 +47,7 @@ const SceneComponent = (props: ISceneProps) => {
       camera={{ fov: FOV, near: 0.1, far: 200 }}
     >
 
-      <MoonComponent moonView={moonView} exaggeration={exaggeration} />
+      <MoonComponent moonView={moonView} exaggeration={exaggeration} loadProgress={loadProgress} />
       <ControlsComponent cameraView={cameraView} />
       <RenderComponent {...render} instant={instant} moonView={moonView} />
 

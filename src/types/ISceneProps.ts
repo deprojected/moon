@@ -2,6 +2,7 @@ import { IRenderProps } from "../components/RenderComponent";
 import { IMoonMaps } from "../utils/useMoonMaps";
 import { IMoonView } from "./IMoonView";
 import { CameraView } from "../utils/CameraView";
+import { LoadProgress } from "../utils/LoadProgress";
 
 export interface IInstantProps {
   instant: number;
@@ -39,5 +40,6 @@ export interface ISceneProps extends IInstantProps, IMoonViewProps, IReliefProps
    */
   inset: IInset;
   cameraView: CameraView;
+  loadProgress: LoadProgress;
   render: IRenderProps;
 }
