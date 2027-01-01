@@ -96,7 +96,7 @@ function App() {
         loadProgress={loadProgress}
         render={{ place: turned ? TURNED_NOTICE : `viewed from: ${EarthUtil.toText(observer.lat, observer.lon)}`, names, labelStyle, frame: size, captureRef, handleInstant: setInstant }}
       />
-      <LoadingComponent loadProgress={loadProgress} inset={inset} />
+      <LoadingComponent loadProgress={loadProgress} />
       <PanelComponent
         tab={tab}
         open={open}
