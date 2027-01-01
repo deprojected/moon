@@ -19,6 +19,10 @@ import { PHONE_QUERY, ThemeUtil } from './utils/ThemeUtil';
 import { TimeUtil } from './utils/TimeUtil';
 
 const theme = ThemeUtil.getTheme();
+/**
+ * written on the picture in place of the coordinates once the view is turned around the moon
+ */
+const TURNED_NOTICE = 'not the view from earth';
 
 function App() {
 
@@ -85,7 +89,7 @@ function App() {
         exaggeration={exaggeration}
         inset={inset}
         cameraView={cameraView}
-        render={{ place: turned ? undefined : EarthUtil.toText(observer.lat, observer.lon), names, labelStyle, frame: size, captureRef, handleInstant: setInstant }}
+        render={{ place: turned ? TURNED_NOTICE : EarthUtil.toText(observer.lat, observer.lon), names, labelStyle, frame: size, captureRef, handleInstant: setInstant }}
       />
       <PanelComponent
         tab={tab}

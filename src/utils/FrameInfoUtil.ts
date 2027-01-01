@@ -6,9 +6,9 @@ import { HUD_FONT_FAMILY } from "./FontUtil";
 export interface IFrameInfo {
     instant: number;
     /**
-     * where the moon is seen from, i.e. 48.21° N, 16.36° E, nothing is written if undefined
+     * where the moon is seen from, i.e. 48.21° N, 16.36° E, or a notice
      */
-    place: string | undefined;
+    place: string;
     labels: ILabel[];
     labelStyle: ILabelStyle;
 }
@@ -131,9 +131,7 @@ export class FrameInfoUtil {
 
         context.font = `${CAPTION_FONT_SIZE}px ${HUD_FONT_FAMILY}`;
         setLetterSpacing(context, 2);
-        if (info.place) {
-            context.fillText(info.place, MARGIN, y - PLACE_RISE);
-        }
+        context.fillText(info.place, MARGIN, y - PLACE_RISE);
         context.textAlign = 'right';
         context.fillText(`${SIGNATURE}, ${CREDIT}`, width - MARGIN, y);
         setLetterSpacing(context, 0);
