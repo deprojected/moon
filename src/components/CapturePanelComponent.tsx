@@ -8,7 +8,7 @@ import { ISequence, SequenceUtil } from '../utils/SequenceUtil';
 import { ISettings } from '../utils/SettingsUtil';
 import { ACCENT, PANEL_TEXT_DIM } from '../utils/ThemeUtil';
 import { TimeUtil } from '../utils/TimeUtil';
-import { Pane, PaneInstantField, PaneLabel, PaneNote, PaneNumberField, PaneRow, PaneSection, PaneSelect, PaneSlider, PaneSwitch } from './PaneUi';
+import { Pane, PaneInstantField, PaneLabel, PaneNote, PaneNumberField, PaneRow, PaneSection, PaneSelect, PaneSlider } from './PaneUi';
 
 interface ICapturePanelProps {
   instant: number;
@@ -47,16 +47,16 @@ const CapturePanelComponent = (props: ICapturePanelProps) => {
   // a day from now on at first
   const [sequence, setSequence] = useState<ISequence>(() => {
     const start = Math.floor(instant / TimeUtil.MILLISECONDS_PER_MINUTE) * TimeUtil.MILLISECONDS_PER_MINUTE;
-    return { start, end: start + TimeUtil.MILLISECONDS_PER__DAY, frames: 300, skipBelow: true };
+    return { start, end: start + TimeUtil.MILLISECONDS_PER__DAY, frames: 300 };
   });
   const [fps, setFps] = useState<number>(30);
   const [message, setMessage] = useState<string>();
   const [preview, setPreview] = useState<number>(0);
 
-  const { start, end, frames, skipBelow } = sequence;
+  const { start, end, frames } = sequence;
   const change = (changes: Partial<ISequence>) => setSequence(current => ({ ...current, ...changes }));
 
-  const instants = useMemo(() => SequenceUtil.toInstants(sequence, settings.observer), [sequence, settings.observer]);
+  const instants = useMemo(() => SequenceUtil.toInstants(sequence), [sequence]);
   const size = CaptureFrameUtil.toSize(settings.size);
   const count = instants.length;
   const last = Math.max(0, count - 1);
@@ -112,7 +112,6 @@ const CapturePanelComponent = (props: ICapturePanelProps) => {
       <PaneSection title="range of time (UTC)" />
       <PaneRow><PaneLabel>start</PaneLabel><PaneInstantField label="start of the video in UTC" value={start} onChange={value => change({ start: value })} /></PaneRow>
       <PaneRow><PaneLabel>end</PaneLabel><PaneInstantField label="end of the video in UTC" value={end} onChange={value => change({ end: value })} /></PaneRow>
-      <PaneSwitch id="capture-horizon" label="only while above the horizon" title="leaves out the time the moon can not be seen from the place" checked={skipBelow} onChange={checked => change({ skipBelow: checked })} />
 
       <PaneSection title="video" />
       <PaneRow>
@@ -127,7 +126,7 @@ const CapturePanelComponent = (props: ICapturePanelProps) => {
         </PaneSelect>
       </PaneRow>
       <PaneNote>
-        {count > 0 ? `The video is ${(count / fps).toFixed(1)} s long.` : end > start ? 'The moon is below the horizon in the whole range.' : 'The end has to be after the start.'} The view is recorded as it is turned now.
+        {count > 0 ? `The video is ${(count / fps).toFixed(1)} s long.` : 'The end has to be after the start.'} The view is recorded as it is turned now.
       </PaneNote>
 
       {footerTarget ? createPortal(footer, footerTarget) : null}
