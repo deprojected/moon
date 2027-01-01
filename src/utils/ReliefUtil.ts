@@ -39,7 +39,7 @@ export class ReliefUtil {
 
     static readonly EXAGGERATION_MIN = 1;
     static readonly EXAGGERATION_MAX = 10;
-    static readonly EXAGGERATION_DEFAULT = 3;
+    static readonly EXAGGERATION_DEFAULT = 1;
 
     static toMeters(sample: number): number {
         return (sample - ReliefUtil.ZERO_SAMPLE) * ReliefUtil.METERS_PER_SAMPLE;

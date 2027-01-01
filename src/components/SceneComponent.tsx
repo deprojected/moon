@@ -8,10 +8,14 @@ import MoonComponent from './MoonComponent';
 
 
 export const ID_CANVAS = 'dashcanvas';
+/**
+ * field of view across the shorter side of the view, degrees
+ */
+export const FOV = 2.5;
 
 const SceneComponent = (props: ISceneProps) => {
 
-  const { controls, globe, sun, moonView, exaggeration } = { ...props };
+  const { controls, globe, sun, moonView, exaggeration, left } = { ...props };
   const canvasRef = createRef<HTMLCanvasElement>();
 
   useEffect(() => {
@@ -28,7 +32,7 @@ const SceneComponent = (props: ISceneProps) => {
   return (
     <Canvas
       ref={canvasRef}
-      style={{ position: 'absolute', height: '100%', width: '100%' }}
+      style={{ position: 'absolute', left, top: 0, height: '100%', width: `calc(100% - ${left}px)` }}
       gl={{
         preserveDrawingBuffer: true,
         /**
@@ -42,7 +46,7 @@ const SceneComponent = (props: ISceneProps) => {
       frameloop="demand" // demand
       shadows={{ type: PCFSoftShadowMap, enabled: true, autoUpdate: true }}
       // camera={{ fov: 2.50, near: 80, far: 120 }}
-      camera={{ fov: 2.50, near: 0.1, far: 200 }}
+      camera={{ fov: FOV, near: 0.1, far: 200 }}
     >
 
       <MoonComponent {...globe} {...sun} moonView={moonView} exaggeration={exaggeration} />

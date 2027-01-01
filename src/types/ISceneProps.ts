@@ -30,6 +30,10 @@ export interface IMapsProps {
 }
 
 export interface ISceneProps extends IInstantProps, IMoonViewProps, IReliefProps {
+  /**
+   * pixels left free for the panel
+   */
+  left: number;
   controls: IControlsProps;
   sun: ISunProps;
   globe: IGlobeProps;

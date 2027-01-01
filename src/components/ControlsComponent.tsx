@@ -3,18 +3,18 @@ import { useFrame, useThree } from '@react-three/fiber';
 // import { N8AOPostPass } from "n8ao";
 import { EffectComposer, EffectPass, RenderPass, SMAAEffect, SMAAPreset } from "postprocessing";
 import { useEffect, useRef } from 'react';
-import { HalfFloatType, Object3D, Vector2, Vector3 } from 'three';
+import { HalfFloatType, Object3D, PerspectiveCamera, Vector2, Vector3 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/Addons.js';
 import { IControlsProps } from '../types/IControlsProps';
 import { ScreenshotUtil } from '../utils/ScreenshotUtil';
-import { ID_CANVAS } from './SceneComponent';
+import { FOV, ID_CANVAS } from './SceneComponent';
 import { TimeUtil } from '../utils/TimeUtil';
 
 const ControlsComponent = (props: IControlsProps) => {
 
   const { instant, labelAnchors, sunPosition, handleStepForward } = { ...props };
 
-  const { camera, gl, scene, invalidate } = useThree();
+  const { camera, gl, scene, size, invalidate } = useThree();
 
   const instantRef = useRef<number>(0);
   const labelAnchorsRef = useRef<Object3D[]>([]);
@@ -39,6 +39,11 @@ const ControlsComponent = (props: IControlsProps) => {
   };
 
   const handleKeyUp = (e: KeyboardEvent) => {
+
+    // letters typed into a field of the panel are no shortcuts, i.e. the p of pm in a time
+    if (e.target instanceof HTMLInputElement) {
+      return;
+    }
 
     if (e.key === 'p') {
 
@@ -148,6 +153,18 @@ const ControlsComponent = (props: IControlsProps) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [camera, gl, scene]);
 
+
+  useEffect(() => {
+
+    // three's field of view spans the height, on an upright view it is widened so the moon fits the width
+    const perspective = camera as PerspectiveCamera;
+    const aspect = size.width / size.height;
+    perspective.fov = aspect < 1 ? 2 * Math.atan(Math.tan(FOV * Math.PI / 360) / aspect) * 180 / Math.PI : FOV;
+    perspective.updateProjectionMatrix();
+    effectComposerRef.current?.setSize(size.width, size.height);
+    invalidate();
+
+  }, [camera, size, invalidate]);
 
   useFrame(() => { // { gl, scene, camera }
 

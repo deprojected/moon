@@ -4,6 +4,11 @@
 export const FONT_FAMILY = '"B612 Mono", Consolas, monospace';
 
 /**
+ * the font of the panel, as in the globe app
+ */
+export const UI_FONT_FAMILY = 'Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+
+/**
  * loads the font for text drawn to a canvas, which would otherwise silently fall back to another font
  */
 export const loadFont = async (): Promise<void> => {
