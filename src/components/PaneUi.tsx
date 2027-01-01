@@ -112,14 +112,14 @@ export const PaneNumberField = (props: { value: number, min: number, max: number
 };
 
 /**
- * an instant as date and time in utc, from 1900 to 2100
+ * an instant as date and time in utc, from 1900 to 2200
  */
 export const PaneInstantField = (props: { value: number, label: string, onChange: (instant: number) => void }) => {
     const draft = useDraft(props.value, instant => new Date(instant).toISOString().substring(0, 16), text => {
         const parsed = Date.parse(`${text}:00Z`);
-        return parsed >= Date.UTC(1900, 0, 1) && parsed < Date.UTC(2101, 0, 1) ? parsed : undefined;
+        return parsed >= Date.UTC(1900, 0, 1) && parsed < Date.UTC(2201, 0, 1) ? parsed : undefined;
     }, props.onChange);
-    return <PaneField type="datetime-local" inputProps={{ min: '1900-01-01T00:00', max: '2100-12-31T23:59', 'aria-label': props.label }} {...draft} />;
+    return <PaneField type="datetime-local" inputProps={{ min: '1900-01-01T00:00', max: '2200-12-31T23:59', 'aria-label': props.label }} {...draft} />;
 };
 
 export const PaneLabel = (props: { children: ReactNode, title?: string }) => (
