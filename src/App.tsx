@@ -89,7 +89,7 @@ function App() {
         exaggeration={exaggeration}
         inset={inset}
         cameraView={cameraView}
-        render={{ place: turned ? TURNED_NOTICE : EarthUtil.toText(observer.lat, observer.lon), names, labelStyle, frame: size, captureRef, handleInstant: setInstant }}
+        render={{ place: turned ? TURNED_NOTICE : `viewed from: ${EarthUtil.toText(observer.lat, observer.lon)}`, names, labelStyle, frame: size, captureRef, handleInstant: setInstant }}
       />
       <PanelComponent
         tab={tab}

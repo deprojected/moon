@@ -17,8 +17,8 @@ describe('EarthUtil', () => {
     });
 
     it('names the hemispheres', () => {
-        expect(EarthUtil.toText(-33.87, 151.21)).toBe('33.87° S, 151.21° E');
-        expect(EarthUtil.toText(64.15, -21.94)).toBe('64.15° N, 21.94° W');
+        expect(EarthUtil.toText(-33.87, 151.21)).toBe('33.87°S, 151.21°E');
+        expect(EarthUtil.toText(64.15, -21.94)).toBe('64.15°N, 21.94°W');
     });
 
 });

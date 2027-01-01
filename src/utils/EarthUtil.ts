@@ -25,10 +25,10 @@ export class EarthUtil {
     }
 
     /**
-     * i.e. 48.21° N, 16.36° E
+     * i.e. 48.21°N, 16.36°E
      */
     static toText(lat: number, lon: number): string {
-        return `${Math.abs(lat).toFixed(2)}° ${lat < 0 ? 'S' : 'N'}, ${Math.abs(lon).toFixed(2)}° ${lon < 0 ? 'W' : 'E'}`;
+        return `${Math.abs(lat).toFixed(2)}°${lat < 0 ? 'S' : 'N'}, ${Math.abs(lon).toFixed(2)}°${lon < 0 ? 'W' : 'E'}`;
     }
 
 }

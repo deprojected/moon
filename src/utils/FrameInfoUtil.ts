@@ -6,7 +6,7 @@ import { HUD_FONT_FAMILY } from "./FontUtil";
 export interface IFrameInfo {
     instant: number;
     /**
-     * where the moon is seen from, i.e. 48.21° N, 16.36° E, or a notice
+     * where the moon is seen from, i.e. 48.21°N, 16.36°E, or a notice
      */
     place: string;
     labels: ILabel[];
@@ -64,7 +64,11 @@ const CAPTION_FONT_SIZE = 13;
 /**
  * baseline of the place above that of the time
  */
-const PLACE_RISE = 42;
+const PLACE_RISE = 36;
+/**
+ * narrow and low enough to stay clear of the moon on a square frame, also of the closest moon
+ */
+const PLACE_LETTER_SPACING = 0.5;
 const LABEL_GAP = 6;
 
 const SIGNATURE = '@deprojected';
@@ -130,8 +134,9 @@ export class FrameInfoUtil {
         context.fillText('UTC', x, y);
 
         context.font = `${CAPTION_FONT_SIZE}px ${HUD_FONT_FAMILY}`;
-        setLetterSpacing(context, 2);
+        setLetterSpacing(context, PLACE_LETTER_SPACING);
         context.fillText(info.place, MARGIN, y - PLACE_RISE);
+        setLetterSpacing(context, 2);
         context.textAlign = 'right';
         context.fillText(`${SIGNATURE}, ${CREDIT}`, width - MARGIN, y);
         setLetterSpacing(context, 0);
