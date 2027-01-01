@@ -1,0 +1,83 @@
+import { Body, GeoMoon, GeoVector, Observer, ObserverVector, RotateVector, RotationAxis, Rotation_EQD_EQJ, Rotation_HOR_EQJ, KM_PER_AU, Vector } from "astronomy-engine";
+import { Matrix4, Vector3 } from "three";
+import { IMoonView } from "../types/IMoonView";
+import { IObserver, TViewUp } from "../types/IObserver";
+
+const DEG = Math.PI / 180;
+
+/**
+ * orientation and light of the moon for a place on earth and an instant (astronomy-engine)
+ * everything is computed in one frame (J2000 equator), then turned into the scene, so the moon and its light always fit together
+ *
+ * @author deprojected
+ * @since 01.01.2027
+ */
+export class MoonViewUtil {
+
+    static toView(instant: number, observer: IObserver, up: TViewUp): IMoonView {
+
+        const date = new Date(instant);
+        const place = new Observer(observer.lat, observer.lon, observer.height);
+
+        // from the center of the earth, then from the observer and from the moon
+        const moon = MoonViewUtil.toVector3(GeoMoon(date));
+        const sun = MoonViewUtil.toVector3(GeoVector(Body.Sun, date, true));
+        const fromObserver = moon.clone().sub(MoonViewUtil.toVector3(ObserverVector(date, place, false)));
+        const toObserver = fromObserver.clone().negate().normalize();
+        const toSun = sun.sub(moon).normalize();
+
+        // axes of the moon: x through the middle of the near side, z through the north pole
+        const axis = RotationAxis(Body.Moon, date);
+        const ra = axis.ra * 15 * DEG;
+        const spin = axis.spin * DEG;
+        const moonZ = MoonViewUtil.toVector3(axis.north).normalize();
+        const node = new Vector3(-Math.sin(ra), Math.cos(ra), 0);
+        const moonX = node.clone().multiplyScalar(Math.cos(spin)).addScaledVector(moonZ.clone().cross(node), Math.sin(spin));
+        const moonY = moonZ.clone().cross(moonX);
+
+        // axes of the picture
+        const zenith = MoonViewUtil.toVector3(RotateVector(Rotation_HOR_EQJ(date, place), new Vector(0, 0, 1, GeoMoon(date).t))).normalize();
+        const north = MoonViewUtil.toVector3(RotateVector(Rotation_EQD_EQJ(date), new Vector(0, 0, 1, GeoMoon(date).t))).normalize();
+        let upward = MoonViewUtil.toPerpendicular(up === 'sky' ? zenith : north, toObserver);
+        if (upward.lengthSq() < 1e-12) {
+            // the moon is exactly in the zenith, where no direction is up
+            upward = MoonViewUtil.toPerpendicular(north, toObserver);
+        }
+        upward.normalize();
+        const right = upward.clone().cross(toObserver);
+
+        const toScene = (v: Vector3) => new Vector3(-v.dot(toObserver), v.dot(upward), v.dot(right));
+        const toPlace = (v: Vector3) => ({ lat: Math.asin(v.dot(moonZ)) / DEG, lon: Math.atan2(v.dot(moonY), v.dot(moonX)) / DEG });
+
+        const poleInScene = toScene(moonZ);
+
+        return {
+            subObserver: toPlace(toObserver),
+            subSolar: toPlace(toSun),
+            distanceKm: fromObserver.length() * KM_PER_AU,
+            poleAngle: Math.atan2(-poleInScene.z, poleInScene.y) / DEG,
+            altitude: 90 - fromObserver.angleTo(zenith) / DEG,
+            // the unturned moon has its near side at -x, north at y and east at z (see toPosition)
+            rotation: new Matrix4().makeBasis(toScene(moonX).negate(), poleInScene, toScene(moonY)),
+            sunDirection: toScene(toSun)
+        };
+
+    }
+
+    /**
+     * position of a selenographic place (degrees, east and north positive) on the unturned moon
+     */
+    static toPosition(lat: number, lon: number, radius: number): Vector3 {
+        const cosLat = Math.cos(lat * DEG);
+        return new Vector3(-cosLat * Math.cos(lon * DEG), Math.sin(lat * DEG), cosLat * Math.sin(lon * DEG)).multiplyScalar(radius);
+    }
+
+    private static toVector3(v: { x: number, y: number, z: number }): Vector3 {
+        return new Vector3(v.x, v.y, v.z);
+    }
+
+    private static toPerpendicular(v: Vector3, normal: Vector3): Vector3 {
+        return v.clone().addScaledVector(normal, -v.dot(normal));
+    }
+
+}

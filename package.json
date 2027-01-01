@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "vitest run"
   },
   "dependencies": {
     "@emotion/styled": "^11.14.0",
@@ -15,12 +16,12 @@
     "@mui/material": "^7.1.1",
     "@react-three/drei": "^10.3.0",
     "@react-three/fiber": "^9.1.2",
+    "astronomy-engine": "^2.1.19",
     "gif-encoder-2": "^1.0.5",
     "n8ao": "^1.10.1",
     "postprocessing": "^6.37.4",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "suncalc3": "^2.0.5",
     "three": "^0.176.0",
     "threejs-examples": "^60.0.0"
   },
@@ -31,7 +32,6 @@
     "@types/node": "^24.10.0",
     "@types/react": "^18.2.66",
     "@types/react-dom": "^18.2.22",
-    "@types/suncalc": "^1.9.2",
     "@types/three": "^0.176.0",
     "@vitejs/plugin-react": "^4.3.4",
     "@vitejs/plugin-react-swc": "^3.5.0",
@@ -41,6 +41,7 @@
     "globals": "^16.0.0",
     "typescript": "~5.2.2",
     "typescript-eslint": "^8.26.1",
-    "vite": "^5.2.0"
+    "vite": "^5.2.0",
+    "vitest": "^3.2.7"
   }
 }

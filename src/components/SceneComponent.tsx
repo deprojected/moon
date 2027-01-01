@@ -12,7 +12,7 @@ export const ID_CANVAS = 'dashcanvas';
 
 const SceneComponent = (props: ISceneProps) => {
 
-  const { controls, globe, sun, instant } = { ...props };
+  const { controls, globe, sun, moonView } = { ...props };
   const canvasRef = createRef<HTMLCanvasElement>();
 
   useEffect(() => {
@@ -46,9 +46,9 @@ const SceneComponent = (props: ISceneProps) => {
       camera={{ fov: 2.50, near: 0.1, far: 200 }}
     >
 
-      <GlobeComponent {...globe} instant={instant} />
+      <GlobeComponent {...globe} moonView={moonView} />
       <ControlsComponent {...controls} />
-      <SunCompoment {...sun} instant={instant} />
+      <SunCompoment {...sun} moonView={moonView} />
 
       {/* <axesHelper /> */}
       {/* <gridHelper scale={3} /> */}

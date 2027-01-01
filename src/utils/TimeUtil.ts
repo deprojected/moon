@@ -10,9 +10,6 @@ export class TimeUtil {
   static readonly MILLISECONDS_PER_HOUR = TimeUtil.MILLISECONDS_PER_MINUTE * 60;
   static readonly MILLISECONDS_PER__DAY = TimeUtil.MILLISECONDS_PER_HOUR * 24;
 
-  public static readonly LATITUDE = 48.21;
-  public static readonly LONGITUDE = 16.36;
-
   // public static readonly MOON_AVG_DIST = 384399;
   // public static readonly MOON_MAX_DIST = 406720; //22321 -> 7.54 amplitude in longitude, 6.7 amplitude in latitude
   // public static readonly MOON_MIN_DIST = 356353; //28046 ->

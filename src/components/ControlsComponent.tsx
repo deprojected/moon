@@ -137,6 +137,8 @@ const ControlsComponent = (props: IControlsProps) => {
     const pos = new Vector3(-100, 0, 0);
     camera.position.set(pos.x, pos.y, pos.z);
     controlsRef.current!.target.set(0, 0, 0);
+    // turns the camera towards the moon, otherwise nothing is seen until the first drag
+    controlsRef.current.update();
 
     controlsRef.current.addEventListener('change', () => {
       invalidate();

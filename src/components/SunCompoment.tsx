@@ -1,14 +1,13 @@
 import { invalidate, useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
-import { AmbientLight, DirectionalLight, Vector3 } from 'three';
-import { IInstantProps } from '../types/ISceneProps';
+import { AmbientLight, DirectionalLight } from 'three';
+import { IMoonViewProps } from '../types/ISceneProps';
 import { ISunProps } from '../types/ISunProps';
-import { MoonUtil2 } from '../utils/MoonUtil2';
 import { ObjectUtil } from '../utils/ObjectUtil';
 
-const SunCompoment = (props: ISunProps & IInstantProps) => {
+const SunCompoment = (props: ISunProps & IMoonViewProps) => {
 
-  const { instant, handleSunPosition } = { ...props };
+  const { moonView, handleSunPosition } = { ...props };
   const lightRef = useRef<DirectionalLight>(new DirectionalLight());
   const ambientLightRef = useRef<AmbientLight>(new AmbientLight());
 
@@ -64,40 +63,9 @@ const SunCompoment = (props: ISunProps & IInstantProps) => {
 
   useEffect(() => {
 
-    console.log('⚙ updating sun component (instant)', instant);
+    console.log('⚙ updating sun component (moonView)');
 
-    // const date = new Date(instant);
-    // const moonIllumination = SunCalc.getMoonIllumination(date);
-
-    const moon2Results = MoonUtil2.doCalcs({
-      instant
-    });
-    const _librationLon = -moon2Results.librationLon * Math.PI / 180;
-    const _librationLat = -moon2Results.librationLat * Math.PI / 180;
-    const _poleAngle = moon2Results.poleAngle * Math.PI / 180;
-
-    const axisLon = new Vector3(0, 1, 0);
-    const axisLat = new Vector3(0, 0, 1);
-    const axisDir = new Vector3(1, 0, 0);
-
-    const pos = new Vector3(0, 0, 50);
-
-    pos.applyAxisAngle(axisDir, _poleAngle);
-    axisLat.applyAxisAngle(axisDir, _poleAngle);
-    axisLon.applyAxisAngle(axisDir, _poleAngle);
-
-    pos.applyAxisAngle(axisLon, _librationLon);
-    axisLat.applyAxisAngle(axisLon, _librationLon);
-    axisDir.applyAxisAngle(axisLon, _librationLon);
-
-    pos.applyAxisAngle(axisLat, _librationLat);
-    axisDir.applyAxisAngle(axisLat, _librationLat);
-    axisLon.applyAxisAngle(axisLat, _librationLat);
-
-    const phaseValue = -moon2Results.SelColongSun * Math.PI / 180; // Math.PI / 2 - moonIllumination.phaseValue * Math.PI * 2;
-    pos.applyAxisAngle(axisLon, phaseValue);
-
-    // console.log('phaseValue', phaseValue * 180 / Math.PI, -moon2Results.SelColongSun);
+    const pos = moonView.sunDirection.clone().multiplyScalar(50);
 
     const dotSC = -pos.clone().normalize().dot(camera.position.clone().normalize());
     // console.log('dotSC', dotSC);
@@ -115,13 +83,6 @@ const SunCompoment = (props: ISunProps & IInstantProps) => {
     }
     // console.log('lightRef.current.intensity', dotSC, lightRef.current.intensity);
 
-    // const arrowHelper3 = new ArrowHelper(axisLon, new Vector3(0, 0, 0), 3, 0x00ff00);
-    // scene.add(arrowHelper3);
-    // const arrowHelper1 = new ArrowHelper(axisLat, new Vector3(0, 0, 0), 3, 0x0000ff);
-    // scene.add(arrowHelper1);
-    // const arrowHelper2 = new ArrowHelper(axisDir, new Vector3(0, 0, 0), 3, 0xffff00);
-    // scene.add(arrowHelper2);
-
     lightRef.current.position.set(pos.x, pos.y, pos.z);
     lightRef.current.lookAt(0, 0, 0);
 
@@ -134,7 +95,7 @@ const SunCompoment = (props: ISunProps & IInstantProps) => {
     handleSunPosition(pos);
 
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [instant]);
+  }, [moonView]);
 
   return <>
     {/* <Environment preset="park" backgroundRotation={backgroundRotation} background={true} environmentIntensity={environmentIntensity} backgroundBlurriness={0.00} resolution={128} /> */}

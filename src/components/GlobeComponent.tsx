@@ -1,16 +1,14 @@
 import { useThree } from "@react-three/fiber";
-import { useEffect, useRef, useState } from "react";
-import { Color, FrontSide, Group, Mesh, MeshPhysicalMaterial, Object3D, Spherical, Texture, TextureLoader, Vector3 } from "three";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Color, FrontSide, Group, Mesh, MeshPhysicalMaterial, Object3D, Quaternion, Texture, TextureLoader } from "three";
 import { IGlobeProps } from "../types/IGlobeProps";
-import { IInstantProps } from "../types/ISceneProps";
+import { IMoonViewProps } from "../types/ISceneProps";
 import { TimeUtil } from "../utils/TimeUtil";
-// @ts-expect-error no declaration
-import SunCalc from 'suncalc3';
-import { MoonUtil2 } from "../utils/MoonUtil2";
+import { MoonViewUtil } from "../utils/MoonViewUtil";
 
-function GlobeComponent(props: IGlobeProps & IInstantProps) {
+function GlobeComponent(props: IGlobeProps & IMoonViewProps) {
 
-    const { instant, handleLabelAnchors } = { ...props };
+    const { moonView, handleLabelAnchors } = { ...props };
 
     const meshRefMImbr = useRef<Mesh>(); // mare imbrium
     const meshRefOProc = useRef<Mesh>(); // oceanus procellarum
@@ -38,9 +36,6 @@ function GlobeComponent(props: IGlobeProps & IInstantProps) {
     const [colorMapGroundB, setColorMapGroundB] = useState<Texture>();
     const [bumpMapGroundB, setBumpMapGroundB] = useState<Texture>();
 
-    const [librationLon, setLibrationLon] = useState<number>(0);
-    const [librationLat, setLibrationLat] = useState<number>(0);
-    const [poleAngle, setPoleAngle] = useState<number>(0);
     const [scale, setScale] = useState<number>(1);
 
     useEffect(() => {
@@ -65,30 +60,18 @@ function GlobeComponent(props: IGlobeProps & IInstantProps) {
 
     useEffect(() => {
 
-        console.log('⚙ updating globe component (instant)', instant);
+        console.log('⚙ updating globe component (moonView)');
 
-        const date = new Date(instant);
-        const moonPosition = SunCalc.getMoonPosition(date, TimeUtil.LATITUDE, TimeUtil.LONGITUDE);
-
-        let _scale = (TimeUtil.MOON_____DIST.min + TimeUtil.MOON_____DIST.max) / 2 / moonPosition.distance;
+        let _scale = (TimeUtil.MOON_____DIST.min + TimeUtil.MOON_____DIST.max) / 2 / moonView.distanceKm;
         if (camera.position.x < 0) { // is it on the far side -> invert scale
             _scale = 1 / _scale;
         }
-        // console.log('_scale', _scale);
-
-        const moon2Results = MoonUtil2.doCalcs({
-            instant
-        });
-        // console.log('moon2Results', moon2Results);
-        setLibrationLon(-moon2Results.librationLon * Math.PI / 180);
-        setLibrationLat(-moon2Results.librationLat * Math.PI / 180);
-        setPoleAngle(moon2Results.poleAngle * Math.PI / 180);
         setScale(_scale);
 
         const labelAnchors: Object3D[] = [];
         const applySpherical = (object: Object3D, phiGrad: number, thetaGrad: number, name: string) => {
-            const position = new Vector3().setFromSpherical(new Spherical(1.74, Math.PI / 2 - phiGrad * Math.PI / 180, Math.PI / 2 - thetaGrad * Math.PI / 180));
-            object.position.set(-position.x, position.y, -position.z);
+            // the places are listed with longitudes positive to the west
+            object.position.copy(MoonViewUtil.toPosition(phiGrad, -thetaGrad, 1.74));
             object.name = name;
             labelAnchors.push(object);
         };
@@ -127,7 +110,7 @@ function GlobeComponent(props: IGlobeProps & IInstantProps) {
 
 
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [instant]);
+    }, [moonView]);
 
     // 6, 5, 4, 3, 2, 1, 0
     // displacement scale 0.040
@@ -138,12 +121,12 @@ function GlobeComponent(props: IGlobeProps & IInstantProps) {
     const anchorVisibility = false;
     const anchorSize = 0.025;
 
-    // poleAngle, librationLon, librationLat
+    const quaternion = useMemo(() => new Quaternion().setFromRotationMatrix(moonView.rotation), [moonView]);
 
     return (
         <>
 
-            <group ref={groupRef} visible={true} receiveShadow={true} rotation={[poleAngle, librationLon, librationLat]} scale={[scale, scale, scale]}>
+            <group ref={groupRef} visible={true} receiveShadow={true} quaternion={quaternion} scale={[scale, scale, scale]}>
                 {/* <axesHelper scale={3} /> */}
                 <mesh ref={meshRefMImbr} visible={anchorVisibility}>
                     <sphereGeometry args={[anchorSize, 12, 6]} />
