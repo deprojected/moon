@@ -47,7 +47,7 @@ The build uses the base path `/moon/` (see [vite.config.ts](vite.config.ts)); fi
 ## Data sources
 
 - Colour and elevation of the moon: [CGI Moon Kit](https://svs.gsfc.nasa.gov/4720), NASA's Scientific Visualization Studio, from data of the LROC and LOLA instruments of the Lunar Reconnaissance Orbiter. The colour map is compressed as JPEG here.
-- Earth imagery: [NASA Blue Marble](https://visibleearth.nasa.gov/collection/1484/blue-marble)
+- Earth imagery: [NASA Blue Marble](https://visibleearth.nasa.gov/collection/1484/blue-marble), turned to grayscale here
 - Typeface: [B612 Mono](https://github.com/polarsys/b612) (SIL Open Font License)
 
 The tests compare the calculated positions with [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/).
