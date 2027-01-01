@@ -1,6 +1,6 @@
 import { Canvas, ThreeEvent, useThree } from '@react-three/fiber';
 import { useEffect, useRef, useState } from 'react';
-import { SRGBColorSpace, Texture, TextureLoader, Vector3 } from 'three';
+import { SRGBColorSpace, Texture, TextureLoader } from 'three';
 import { OrbitControls } from 'three/examples/jsm/Addons.js';
 import { IObserver } from '../types/IObserver';
 import { AssetUtil } from '../utils/AssetUtil';
@@ -28,7 +28,6 @@ const EarthScene = ({ observer, centerCount, handlePlace }: IEarthProps) => {
 
   const { camera, gl, invalidate } = useThree();
   const controlsRef = useRef<OrbitControls>(undefined);
-  const markerRef = useRef<Vector3>(new Vector3());
   const [map, setMap] = useState<Texture>();
   const [distance, setDistance] = useState<number>(DISTANCE);
 
@@ -73,7 +72,8 @@ const EarthScene = ({ observer, centerCount, handlePlace }: IEarthProps) => {
     }
   };
 
-  const marker = markerRef.current.copy(EarthUtil.toPosition(observer.lat, observer.lon, 1));
+  // a new vector each time, one changed in place would look unchanged to react three fiber and leave its mesh behind
+  const marker = EarthUtil.toPosition(observer.lat, observer.lon, 1);
   // the same size on screen at any distance
   const markerSize = 0.008 * (distance - 1);
 
