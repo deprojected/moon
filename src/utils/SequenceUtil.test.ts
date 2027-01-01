@@ -7,22 +7,34 @@ const DAY = 24 * 3600000;
 
 describe('SequenceUtil', () => {
 
-    it('includes both ends', () => {
-        const instants = SequenceUtil.toInstants({ start: START, end: START + DAY, stepMinutes: 60, skipBelow: false }, VIENNA)!;
-        expect(instants.length).toBe(25);
-        expect(instants[24]).toBe(START + DAY);
+    const isUp = (instant: number) => MoonViewUtil.toView(instant, VIENNA, 'sky').altitude >= 0;
+
+    it('spreads the frames evenly, both ends included', () => {
+        const instants = SequenceUtil.toInstants({ start: START, end: START + DAY, frames: 25, skipBelow: false }, VIENNA);
+        expect(instants).toEqual(Array.from({ length: 25 }, (_, i) => START + i * 3600000));
     });
 
-    it('leaves out the time below the horizon', () => {
-        const instants = SequenceUtil.toInstants({ start: START, end: START + DAY, stepMinutes: 10, skipBelow: true }, VIENNA)!;
-        expect(instants.length).toBeGreaterThan(20);
-        expect(instants.length).toBeLessThan(144);
-        instants.forEach(instant => expect(MoonViewUtil.toView(instant, VIENNA, 'sky').altitude).toBeGreaterThanOrEqual(0));
+    it.each([[1, 2], [1, 300], [3, 1000], [30, 777], [800, 500]])('has all its frames while the moon is up, %d days, %d frames', (days, frames) => {
+        const instants = SequenceUtil.toInstants({ start: START, end: START + days * DAY, frames, skipBelow: true }, VIENNA);
+        expect(instants.length).toBe(frames);
+        expect(instants.every(isUp)).toBe(true);
+        expect(instants.every((instant, i) => i === 0 || instant > instants[i - 1])).toBe(true);
     });
 
-    it('has no frames for an end before the start, and refuses too many', () => {
-        expect(SequenceUtil.toInstants({ start: START, end: START - 1, stepMinutes: 1, skipBelow: false }, VIENNA)).toEqual([]);
-        expect(SequenceUtil.toInstants({ start: START, end: START + 365 * DAY, stepMinutes: 1, skipBelow: true }, VIENNA)).toBeUndefined();
+    it('keeps the same step while the moon is up, and leaves out the time between', () => {
+        const instants = SequenceUtil.toInstants({ start: START, end: START + 3 * DAY, frames: 1000, skipBelow: true }, VIENNA);
+        const steps = instants.slice(1).map((instant, i) => instant - instants[i]);
+        const step = Math.min(...steps);
+        const gaps = steps.filter(s => s > step + 2);
+        expect(gaps.length).toBeGreaterThanOrEqual(2);
+        expect(gaps.length).toBeLessThanOrEqual(4);
+        gaps.forEach(gap => expect(gap).toBeGreaterThan(6 * 3600000));
+    });
+
+    it('has no frames for an end before the start, or if the moon is never up', () => {
+        expect(SequenceUtil.toInstants({ start: START, end: START - 1, frames: 100, skipBelow: false }, VIENNA)).toEqual([]);
+        const below = Array.from({ length: 24 }, (_, i) => START + i * 3600000).find(instant => !isUp(instant) && !isUp(instant + 3600000))!;
+        expect(SequenceUtil.toInstants({ start: below, end: below + 3600000, frames: 100, skipBelow: true }, VIENNA)).toEqual([]);
     });
 
 });

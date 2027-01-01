@@ -47,31 +47,31 @@ const CapturePanelComponent = (props: ICapturePanelProps) => {
   // a day from now on at first
   const [sequence, setSequence] = useState<ISequence>(() => {
     const start = Math.floor(instant / TimeUtil.MILLISECONDS_PER_MINUTE) * TimeUtil.MILLISECONDS_PER_MINUTE;
-    return { start, end: start + TimeUtil.MILLISECONDS_PER__DAY, stepMinutes: 5, skipBelow: true };
+    return { start, end: start + TimeUtil.MILLISECONDS_PER__DAY, frames: 300, skipBelow: true };
   });
   const [fps, setFps] = useState<number>(30);
   const [message, setMessage] = useState<string>();
   const [preview, setPreview] = useState<number>(0);
 
-  const { start, end, stepMinutes, skipBelow } = sequence;
+  const { start, end, frames, skipBelow } = sequence;
   const change = (changes: Partial<ISequence>) => setSequence(current => ({ ...current, ...changes }));
 
   const instants = useMemo(() => SequenceUtil.toInstants(sequence, settings.observer), [sequence, settings.observer]);
   const size = CaptureFrameUtil.toSize(settings.size);
-  const count = instants?.length ?? 0;
+  const count = instants.length;
   const last = Math.max(0, count - 1);
   const frame = Math.min(preview, last);
 
   const showFrame = (index: number) => {
     setPreview(index);
-    handleInstant(instants![index]);
+    handleInstant(instants[index]);
   };
 
   const handleRender = async () => {
     setMessage(undefined);
     handleProgress(0);
     try {
-      const fileName = await captureRef.current!.renderVideo({ instants: instants!, fps, size }, handleProgress);
+      const fileName = await captureRef.current!.renderVideo({ instants, fps, size }, handleProgress);
       setMessage(fileName ? `saved as ${fileName}` : 'stopped');
     } catch (error) {
       console.error(error);
@@ -112,14 +112,14 @@ const CapturePanelComponent = (props: ICapturePanelProps) => {
       <PaneSection title="range of time (UTC)" />
       <PaneRow><PaneLabel>start</PaneLabel><PaneInstantField label="start of the video in UTC" value={start} onChange={value => change({ start: value })} /></PaneRow>
       <PaneRow><PaneLabel>end</PaneLabel><PaneInstantField label="end of the video in UTC" value={end} onChange={value => change({ end: value })} /></PaneRow>
-      <PaneRow>
-        <PaneLabel title="time between two frames">step</PaneLabel>
-        <PaneNumberField label="minutes between two frames" value={stepMinutes} min={0.1} max={1440} decimals={1} width={84} onChange={value => change({ stepMinutes: value })} />
-        <Box component="span" sx={{ color: PANEL_TEXT_DIM, fontSize: '13px' }}>minutes per frame</Box>
-      </PaneRow>
       <PaneSwitch id="capture-horizon" label="only while above the horizon" title="leaves out the time the moon can not be seen from the place" checked={skipBelow} onChange={checked => change({ skipBelow: checked })} />
 
       <PaneSection title="video" />
+      <PaneRow>
+        <PaneLabel title="number of frames in the video, spread evenly over the range of time">frames</PaneLabel>
+        <PaneNumberField label="number of frames" value={frames} min={2} max={SequenceUtil.MAX_FRAMES} decimals={0} width={100} onChange={value => change({ frames: value })} />
+        <Box component="span" sx={{ color: PANEL_TEXT_DIM, fontSize: '13px' }}>in total</Box>
+      </PaneRow>
       <PaneRow>
         <PaneLabel>speed</PaneLabel>
         <PaneSelect aria-label="frames per second" value={fps} onChange={e => setFps(Number(e.target.value))}>
@@ -127,9 +127,7 @@ const CapturePanelComponent = (props: ICapturePanelProps) => {
         </PaneSelect>
       </PaneRow>
       <PaneNote>
-        {instants === undefined
-          ? `More than ${SequenceUtil.MAX_FRAMES.toLocaleString('en-US')} frames, choose a longer step.`
-          : count > 0 ? `${count.toLocaleString('en-US')} frames, ${(count / fps).toFixed(1)} s.` : 'No frames in this range.'} The view is recorded as it is turned now.
+        {count > 0 ? `The video is ${(count / fps).toFixed(1)} s long.` : end > start ? 'The moon is below the horizon in the whole range.' : 'The end has to be after the start.'} The view is recorded as it is turned now.
       </PaneNote>
 
       {footerTarget ? createPortal(footer, footerTarget) : null}
