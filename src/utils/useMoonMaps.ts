@@ -2,6 +2,7 @@ import { useThree } from "@react-three/fiber";
 import { useEffect, useState } from "react";
 import { ClampToEdgeWrapping, DataTexture, FloatType, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, NearestFilter, PixelFormat, RedFormat, RepeatWrapping, RGFormat, SRGBColorSpace, Texture, TextureDataType, TextureLoader, WebGLRenderer } from "three";
 import { AssetUtil } from "./AssetUtil";
+import { DetailUtil } from "./DetailUtil";
 import { FetchUtil } from "./FetchUtil";
 import { LoadProgress } from "./LoadProgress";
 import { IRelief } from "./ReliefUtil";
@@ -48,7 +49,7 @@ const createTexture = (data: Float32Array | Uint16Array, relief: IRelief, format
 };
 
 const loadColor = async (gl: WebGLRenderer, onProgress: (loaded: number, total: number) => void): Promise<Texture> => {
-    const url = URL.createObjectURL(await FetchUtil.fetchBlob(AssetUtil.url('images/color_land.jpg'), onProgress));
+    const url = URL.createObjectURL(await FetchUtil.fetchBlob(AssetUtil.url(`images/${DetailUtil.getDetail().colorMap}`), onProgress));
     try {
         const color = await new TextureLoader().loadAsync(url);
         color.colorSpace = SRGBColorSpace;
@@ -90,7 +91,7 @@ export const useMoonMaps = (loadProgress: LoadProgress): IMoonMaps | undefined =
 
     useEffect(() => {
         let active = true;
-        const reliefUrl = AssetUtil.url('images/map_bump_land.png');
+        const reliefUrl = AssetUtil.url(`images/${DetailUtil.getDetail().heightMap}`);
         // both downloads are shown as one
         let colorSize = 0;
         let reliefSize = 0;

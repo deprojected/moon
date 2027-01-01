@@ -2,15 +2,10 @@ import { useThree } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useState } from "react";
 import { Quaternion, WebGLProgramParametersWithUniforms } from "three";
 import { IMapsProps, IMoonViewProps, IReliefProps } from "../types/ISceneProps";
+import { DetailUtil } from "../utils/DetailUtil";
 import { MoonShaderUtil } from "../utils/MoonShaderUtil";
 import { MoonViewUtil } from "../utils/MoonViewUtil";
 import { ReliefUtil } from "../utils/ReliefUtil";
-
-/**
- * columns and rows of the mesh, one for every second sample of the heightmap
- * it only makes the outline and the shadows cast, the shading has the full detail of the heightmap
- */
-const SEGMENTS: [number, number] = [2880, 1440];
 
 function GlobeComponent(props: IMoonViewProps & IReliefProps & IMapsProps) {
 
@@ -38,7 +33,7 @@ function GlobeComponent(props: IMoonViewProps & IReliefProps & IMapsProps) {
         <group quaternion={quaternion} scale={scale}>
             {
                 maps ? <mesh rotation={[0, Math.PI, 0]} castShadow={true} receiveShadow={true} frustumCulled={false}>
-                    <sphereGeometry args={[ReliefUtil.RADIUS, ...SEGMENTS]} />
+                    <sphereGeometry args={[ReliefUtil.RADIUS, ...DetailUtil.getDetail().segments]} />
                     {/* a new material once the relief is there, the shader of the first was compiled without displacement */}
                     <meshLambertMaterial
                         key={maps.heights ? 'relief' : 'smooth'}
