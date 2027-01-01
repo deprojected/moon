@@ -90,15 +90,24 @@ export const useMoonMaps = (loadProgress: LoadProgress): IMoonMaps | undefined =
 
     useEffect(() => {
         let active = true;
-        const onProgress = (loaded: number, total: number) => active && loadProgress.setBytes(loaded, total);
+        const reliefUrl = AssetUtil.url('images/map_bump_land.png');
+        // both downloads are shown as one
+        let colorSize = 0;
+        let reliefSize = 0;
+        FetchUtil.fetchSize(reliefUrl).then(size => reliefSize = size);
         const load = async () => {
-            const color = await loadColor(gl, onProgress);
+            const color = await loadColor(gl, (loaded, total) => {
+                colorSize = loaded;
+                if (active) {
+                    loadProgress.setBytes(loaded, total && reliefSize ? total + reliefSize : 0);
+                }
+            });
             if (!active) {
                 return;
             }
             setMaps({ color });
             loadProgress.setStage('relief');
-            const relief = await loadRelief(AssetUtil.url('images/map_bump_land.png'), onProgress);
+            const relief = await loadRelief(reliefUrl, (loaded, total) => active && loadProgress.setBytes(colorSize + loaded, total && colorSize + total));
             if (active) {
                 setMaps({ color, ...toReliefMaps(gl, relief) });
                 loadProgress.setStage('complete');

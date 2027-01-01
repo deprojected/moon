@@ -6,7 +6,7 @@ export type TLoadStage = 'color' | 'relief' | 'complete' | 'failed';
 export interface ILoadState {
     stage: TLoadStage;
     /**
-     * bytes of the current stage, total is 0 while unknown
+     * bytes of both maps together, total is 0 while unknown
      */
     loaded: number;
     total: number;
@@ -43,7 +43,7 @@ export class LoadProgress {
 
     setStage(stage: TLoadStage, error?: string): void {
         this.reportedAt = 0;
-        this.set({ stage, loaded: 0, total: 0, error });
+        this.set({ ...this.state, stage, error });
     }
 
     readonly setBytes = (loaded: number, total: number): void => {

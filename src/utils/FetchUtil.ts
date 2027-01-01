@@ -6,6 +6,18 @@
  */
 export class FetchUtil {
 
+    /**
+     * bytes of a file without downloading it, 0 if unknown
+     */
+    static async fetchSize(url: string): Promise<number> {
+        try {
+            const response = await fetch(url, { method: 'HEAD' });
+            return response.ok ? Number(response.headers.get('content-length')) || 0 : 0;
+        } catch {
+            return 0;
+        }
+    }
+
     static async fetchBlob(url: string, onProgress: (loaded: number, total: number) => void): Promise<Blob> {
         const response = await fetch(url);
         if (!response.ok) {

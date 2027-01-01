@@ -39,7 +39,7 @@ describe('LoadProgress', () => {
         progress.setBytes(10, 10);
         expect(progress.getState()).toEqual({ stage: 'color', loaded: 10, total: 10 });
         progress.setStage('relief');
-        expect(progress.getState()).toEqual({ stage: 'relief', loaded: 0, total: 0 });
+        expect(progress.getState()).toEqual({ stage: 'relief', loaded: 10, total: 10 });
         expect(listener).toHaveBeenCalledTimes(3);
     });
 
