@@ -10,14 +10,14 @@ interface IStylePanelProps {
 }
 
 /**
- * the style tab of the panel: the relief and the names of the maria
+ * the style tab of the panel: the relief, the names of the maria and the orbit diagram
  *
  * @author deprojected
  * @since 01.01.2027
  */
 const StylePanelComponent = ({ settings, handleSettings }: IStylePanelProps) => {
 
-  const { exaggeration, names, labelStyle } = settings;
+  const { exaggeration, names, labelStyle, orbit } = settings;
   const { size, color, opacity, lines } = labelStyle;
   const change = (changes: Partial<ILabelStyle>) => handleSettings({ labelStyle: { ...labelStyle, ...changes } });
 
@@ -56,6 +56,10 @@ const StylePanelComponent = ({ settings, handleSettings }: IStylePanelProps) => 
         <Button fullWidth disabled={!names || JSON.stringify(labelStyle) === JSON.stringify(DEFAULT_SETTINGS.labelStyle)} onClick={() => handleSettings({ labelStyle: DEFAULT_SETTINGS.labelStyle })}>reset the look of the labels</Button>
       </PaneRow>
       <PaneNote>Names on the night side of the moon are fainter.</PaneNote>
+
+      <PaneSection title="diagram" />
+      <PaneSwitch id="style-orbit" label="orbit diagram" title="earth, moon and sunlight, in the upper right corner of the picture" checked={orbit} onChange={checked => handleSettings({ orbit: checked })} />
+      <PaneNote>Seen from above the north pole, also in pictures and videos. The line leads from your location to the moon, dotted while the moon is below the horizon.</PaneNote>
 
     </Pane>
   );

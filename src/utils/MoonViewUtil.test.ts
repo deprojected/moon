@@ -95,4 +95,22 @@ describe('MoonViewUtil', () => {
         tilts.forEach(t => expect(t.rising ? t.tilt : -t.tilt).toBeGreaterThan(10));
     });
 
+    // instants of the phases from the almanac, to the minute
+    it.each([['2026-12-17T05:43Z', 90], ['2026-12-24T01:28Z', 180]])('knows the phase at %s', (time, angle) => {
+        expect(MoonViewUtil.toView(Date.parse(time), { lat: 0, lon: 0, height: 0 }, 'north').phaseAngle).toBeCloseTo(angle, 0);
+    });
+
+    it('turns the place from noon to the evening', () => {
+        const toAngle = (time: string) => MoonViewUtil.toView(Date.parse(time), { lat: 51.48, lon: 0, height: 0 }, 'north').placeAngle;
+        // the sun is up to 4° ahead of or behind the clock
+        expect(Math.abs((toAngle('2026-12-17T12:00Z') + 180) % 360 - 180)).toBeLessThan(4.2);
+        expect(Math.abs(toAngle('2026-12-17T18:00Z') - 90)).toBeLessThan(4.2);
+    });
+
+    it('sees half of the disc lit at first quarter and all of it at full moon', () => {
+        const toLit = (time: string) => MoonViewUtil.toView(Date.parse(time), { lat: 0, lon: 0, height: 0 }, 'north').litPart;
+        expect(toLit('2026-12-17T05:43Z')).toBeCloseTo(0.5, 1);
+        expect(toLit('2026-12-24T01:28Z')).toBeGreaterThan(0.99);
+    });
+
 });

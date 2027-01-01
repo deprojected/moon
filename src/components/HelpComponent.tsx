@@ -32,9 +32,14 @@ const HelpComponent = () => (
     <PaneSection title="tabs" />
     <Terms rows={[
       ['View', 'the location (click the globe or type it), the time and the camera'],
-      ['Style', 'the relief and the names of the maria'],
+      ['Style', 'the relief, the names of the maria and the orbit diagram'],
       ['Capture', 'videos of a range of time, encoded in the browser, and the size of pictures']
     ]} />
+    <PaneSection title="orbit diagram" />
+    <PaneNote>
+      Earth and moon from above the north pole, with the sunlight coming from the left. The moon goes around counterclockwise in a month, the yellow dot, your location, in a day.
+      Sizes and distances are not to scale, the moon is 30 earth diameters away. Most full moons are no eclipse, as the moon passes above or below the shadow of the earth.
+    </PaneNote>
     <PaneSection title="sources" />
     <PaneNote>
       Moon: <Source href="https://svs.gsfc.nasa.gov/4720">CGI Moon Kit</Source>, NASA's Scientific Visualization Studio, from data of the LROC and LOLA teams (Lunar Reconnaissance Orbiter).

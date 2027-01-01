@@ -49,7 +49,7 @@ function App() {
   const [progress, setProgress] = useState<number>();
   const rendering = progress !== undefined;
 
-  const { observer, viewUp, exaggeration, names, labelStyle } = settings;
+  const { observer, viewUp, exaggeration, names, labelStyle, orbit } = settings;
   const size = CaptureFrameUtil.toSize(settings.size);
   const moonView = useMemo(() => MoonViewUtil.toView(instant, observer, viewUp), [instant, observer, viewUp]);
 
@@ -94,7 +94,7 @@ function App() {
         inset={inset}
         cameraView={cameraView}
         loadProgress={loadProgress}
-        render={{ place: turned ? TURNED_NOTICE : `viewed from: ${EarthUtil.toText(observer.lat, observer.lon)}`, names, labelStyle, frame: size, captureRef, handleInstant: setInstant }}
+        render={{ place: turned ? TURNED_NOTICE : `viewed from: ${EarthUtil.toText(observer.lat, observer.lon)}`, names, labelStyle, orbit, frame: size, captureRef, handleInstant: setInstant }}
       />
       <LoadingComponent loadProgress={loadProgress} />
       <PanelComponent

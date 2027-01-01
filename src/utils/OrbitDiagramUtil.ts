@@ -1,0 +1,149 @@
+import { IMoonView } from "../types/IMoonView";
+import { HUD_FONT_FAMILY } from "./FontUtil";
+import { ACCENT } from "./ThemeUtil";
+
+const DEG = Math.PI / 180;
+const LIGHT = 'rgb(230, 230, 230)';
+const NIGHT = 'rgb(62, 62, 60)';
+const MARGIN = 28;
+const FONT_SIZE = 13;
+/**
+ * between the caption and the orbit below it
+ */
+const CAPTION_GAP = 12;
+/**
+ * the moon is named new, full or a quarter within half a day of it, it moves 12.2° a day against the sun
+ */
+const PHASE_TOLERANCE = 6.1;
+
+/**
+ * from the middle of the earth to the outer edge of the moon, in layout units
+ */
+const RADIUS = 84;
+/**
+ * the corners of a square frame are closer to the moon in its middle
+ */
+const RADIUS_SQUARE = 56;
+
+/**
+ * sizes as parts of the radius, nothing is to scale: the moon is 30 earth diameters away
+ */
+const EARTH = 0.26;
+const MOON = 0.12;
+const ORBIT = 1 - MOON;
+
+/**
+ * schematic drawing of the earth, the moon and the sunlight, seen from above the north pole of the earth, the sun always at the left
+ * in the upper right corner of the picture, in layout units like the rest of the frame info
+ *
+ * @author deprojected
+ * @since 01.01.2027
+ */
+export class OrbitDiagramUtil {
+
+    /**
+     * @param phaseAngle of the moon, see IMoonView
+     */
+    static toPhaseName(phaseAngle: number): string {
+        const quarter = Math.round(phaseAngle / 90);
+        if (Math.abs(phaseAngle - quarter * 90) <= PHASE_TOLERANCE) {
+            return ['new moon', 'first quarter', 'full moon', 'last quarter'][quarter % 4];
+        }
+        return ['waxing crescent', 'waxing gibbous', 'waning gibbous', 'waning crescent'][Math.floor(phaseAngle / 90)];
+    }
+
+    /**
+     * place on a circle around the earth, 0° is towards the sun at the left, counterclockwise, y is down
+     */
+    static toPoint(angle: number, radius: number): { x: number, y: number } {
+        return { x: -Math.cos(angle * DEG) * radius, y: Math.sin(angle * DEG) * radius };
+    }
+
+    static toRadius(width: number, height: number): number {
+        return width === height ? RADIUS_SQUARE : RADIUS;
+    }
+
+    /**
+     * @param width of the frame in layout units
+     */
+    static draw(context: CanvasRenderingContext2D, moonView: IMoonView, width: number, height: number): void {
+
+        const { phaseAngle, placeAngle, litPart, altitude } = moonView;
+        const radius = OrbitDiagramUtil.toRadius(width, height);
+        const moon = OrbitDiagramUtil.toPoint(phaseAngle, ORBIT * radius);
+        const place = OrbitDiagramUtil.toPoint(placeAngle, EARTH * radius);
+
+        context.save();
+        context.fillStyle = context.strokeStyle = LIGHT;
+        context.font = `${FONT_SIZE}px ${HUD_FONT_FAMILY}`;
+        context.lineWidth = 1;
+
+        context.globalAlpha = 0.6;
+        context.textAlign = 'right';
+        context.fillText(`${OrbitDiagramUtil.toPhaseName(phaseAngle)} · ${Math.round(litPart * 100)} %`, width - MARGIN, MARGIN + FONT_SIZE * 0.75);
+
+        context.translate(width - MARGIN - radius, MARGIN + FONT_SIZE * 0.75 + CAPTION_GAP + radius);
+
+        // the sunlight
+        const tip = -1.14 * radius;
+        const tail = -1.5 * radius;
+        [-0.34, 0, 0.34].forEach(row => {
+            const y = row * radius;
+            context.beginPath();
+            context.moveTo(tail, y);
+            context.lineTo(tip, y);
+            context.moveTo(tip - 5, y - 3.5);
+            context.lineTo(tip, y);
+            context.lineTo(tip - 5, y + 3.5);
+            context.stroke();
+        });
+        context.textAlign = 'center';
+        context.fillText('sun', (tip + tail) / 2, -0.34 * radius - 9);
+
+        context.globalAlpha = 0.4;
+        context.beginPath();
+        context.arc(0, 0, ORBIT * radius, 0, 2 * Math.PI);
+        context.stroke();
+
+        context.globalAlpha = 1;
+        OrbitDiagramUtil.drawBody(context, 0, 0, EARTH * radius);
+
+        // dotted while the earth is in the way, the moon is drawn too close for the line itself to show it
+        context.strokeStyle = context.fillStyle = ACCENT;
+        context.globalAlpha = altitude >= 0 ? 0.9 : 0.6;
+        context.setLineDash(altitude >= 0 ? [] : [1.5, 4]);
+        context.beginPath();
+        context.moveTo(place.x, place.y);
+        context.lineTo(moon.x, moon.y);
+        context.stroke();
+        context.setLineDash([]);
+
+        context.globalAlpha = 1;
+        OrbitDiagramUtil.drawBody(context, moon.x, moon.y, MOON * radius);
+        context.fillStyle = ACCENT;
+        context.beginPath();
+        context.arc(place.x, place.y, 3.5, 0, 2 * Math.PI);
+        context.fill();
+
+        context.restore();
+
+    }
+
+    /**
+     * a disc whose left half is in the sun
+     */
+    private static drawBody(context: CanvasRenderingContext2D, x: number, y: number, radius: number): void {
+        context.fillStyle = NIGHT;
+        context.beginPath();
+        context.arc(x, y, radius, 0, 2 * Math.PI);
+        context.fill();
+        context.save();
+        context.shadowColor = 'transparent';
+        context.fillStyle = LIGHT;
+        context.beginPath();
+        context.arc(x, y, radius, Math.PI / 2, Math.PI * 3 / 2);
+        context.fill();
+        context.restore();
+    }
+
+}

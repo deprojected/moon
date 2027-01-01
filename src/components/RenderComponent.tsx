@@ -23,6 +23,10 @@ export interface IRenderProps {
   names: boolean;
   labelStyle: ILabelStyle;
   /**
+   * whether the diagram of earth, moon and sunlight is shown
+   */
+  orbit: boolean;
+  /**
    * size of the captured frames, their shape is marked on screen
    */
   frame: ICaptureSize;
@@ -45,7 +49,7 @@ const SUPERSAMPLING = 2;
  */
 const RenderComponent = (props: IRenderProps & IInstantProps & IMoonViewProps) => {
 
-  const { instant, moonView, place, names, labelStyle, frame, captureRef, handleInstant } = props;
+  const { instant, moonView, place, names, labelStyle, orbit, frame, captureRef, handleInstant } = props;
   const { camera, gl, scene, size, viewport, invalidate } = useThree();
 
   const composerRef = useRef<EffectComposer | undefined>(undefined);
@@ -72,7 +76,8 @@ const RenderComponent = (props: IRenderProps & IInstantProps & IMoonViewProps) =
       instant: current.instant,
       place: current.place,
       labels: current.names ? LabelUtil.toLabels(view, current.moonView, MoonViewUtil.toScale(current.moonView), width, height, current.labelStyle.size) : [],
-      labelStyle: current.labelStyle
+      labelStyle: current.labelStyle,
+      orbit: current.orbit ? current.moonView : undefined
     }, width, height);
     context.restore();
   };
@@ -246,7 +251,7 @@ const RenderComponent = (props: IRenderProps & IInstantProps & IMoonViewProps) =
       waitingRef.current = undefined;
     }
     invalidate();
-  }, [instant, moonView, place, names, labelStyle, invalidate]);
+  }, [instant, moonView, place, names, labelStyle, orbit, invalidate]);
 
   useFrame(() => {
 

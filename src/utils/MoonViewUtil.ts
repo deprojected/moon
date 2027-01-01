@@ -1,4 +1,4 @@
-import { Body, GeoMoon, GeoVector, Observer, ObserverVector, RotateVector, RotationAxis, Rotation_EQD_EQJ, Rotation_HOR_EQJ, KM_PER_AU, Vector } from "astronomy-engine";
+import { Body, GeoMoon, GeoVector, HourAngle, MoonPhase, Observer, ObserverVector, RotateVector, RotationAxis, Rotation_EQD_EQJ, Rotation_HOR_EQJ, KM_PER_AU, Vector } from "astronomy-engine";
 import { Matrix4, Vector3 } from "three";
 import { IMoonView } from "../types/IMoonView";
 import { IObserver, TViewUp } from "../types/IObserver";
@@ -63,7 +63,10 @@ export class MoonViewUtil {
             altitude: 90 - fromObserver.angleTo(zenith) / DEG,
             // the unturned moon has its near side at -x, north at y and east at z (see toPosition)
             rotation: new Matrix4().makeBasis(toScene(moonX).negate(), poleInScene, toScene(moonY)),
-            sunDirection: toScene(toSun)
+            sunDirection: toScene(toSun),
+            phaseAngle: MoonPhase(date),
+            placeAngle: HourAngle(Body.Sun, date, place) * 15,
+            litPart: (1 + toSun.dot(toObserver)) / 2
         };
 
     }

@@ -1,4 +1,6 @@
+import { IMoonView } from "../types/IMoonView";
 import { HUD_FONT_FAMILY } from "./FontUtil";
+import { OrbitDiagramUtil } from "./OrbitDiagramUtil";
 
 /**
  * information drawn onto the picture
@@ -11,6 +13,10 @@ export interface IFrameInfo {
     place: string;
     labels: ILabel[];
     labelStyle: ILabelStyle;
+    /**
+     * drawn as a diagram of earth, moon and sunlight, undefined for none
+     */
+    orbit?: IMoonView;
 }
 
 /**
@@ -84,7 +90,7 @@ const setLetterSpacing = (context: CanvasRenderingContext2D, spacing: number): v
 };
 
 /**
- * date, time and place in the lower left corner and the signature in the lower right one, set as the instruments of the globe app, and the names of places
+ * date, time and place in the lower left corner and the signature in the lower right one, the orbit diagram in the upper right one, set as the instruments of the globe app, and the names of places
  * the same function draws over the scene and onto captured frames, so the screen shows what gets into the video
  *
  * @author deprojected
@@ -113,6 +119,9 @@ export class FrameInfoUtil {
         context.textBaseline = 'alphabetic';
 
         info.labels.forEach(label => FrameInfoUtil.drawLabel(context, label, info.labelStyle, width, height));
+        if (info.orbit) {
+            OrbitDiagramUtil.draw(context, info.orbit, width, height);
+        }
 
         const { date, time } = FrameInfoUtil.toTime(info.instant);
         const y = height - MARGIN;

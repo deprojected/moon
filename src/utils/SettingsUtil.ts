@@ -16,6 +16,10 @@ export interface ISettings {
     names: boolean;
     labelStyle: ILabelStyle;
     /**
+     * whether the diagram of earth, moon and sunlight is shown
+     */
+    orbit: boolean;
+    /**
      * size of captured frames, see CaptureFrameUtil.SIZES
      */
     size: string;
@@ -33,6 +37,7 @@ export const DEFAULT_SETTINGS: ISettings = {
     exaggeration: ReliefUtil.EXAGGERATION_DEFAULT,
     names: false,
     labelStyle: { size: 13, color: 0xe6e6e6, opacity: 0.9, lines: true },
+    orbit: false,
     size: CaptureFrameUtil.DEFAULT_SIZE.id
 };
 
@@ -66,7 +71,7 @@ export class SettingsUtil {
      * anything unusable is replaced by its default
      */
     static sanitize(stored: unknown): ISettings {
-        const { observer, viewUp, exaggeration, names, labelStyle, size } = (stored ?? {}) as { [K in keyof ISettings]?: unknown };
+        const { observer, viewUp, exaggeration, names, labelStyle, orbit, size } = (stored ?? {}) as { [K in keyof ISettings]?: unknown };
         const { lat, lon, height } = (observer ?? {}) as { [K in keyof IObserver]?: unknown };
         const label = (labelStyle ?? {}) as { [K in keyof ILabelStyle]?: unknown };
         const inRange = (value: unknown, min: number, max: number): value is number => typeof value === 'number' && value >= min && value <= max;
@@ -81,6 +86,7 @@ export class SettingsUtil {
                 opacity: inRange(label.opacity, 0, 1) ? label.opacity : DEFAULT_SETTINGS.labelStyle.opacity,
                 lines: label.lines !== false
             },
+            orbit: orbit === true,
             size: CaptureFrameUtil.toSize(typeof size === 'string' ? size : undefined).id
         };
     }

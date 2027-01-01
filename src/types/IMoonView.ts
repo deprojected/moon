@@ -32,4 +32,16 @@ export interface IMoonView {
    * unit vector from the moon to the sun in the scene
    */
   sunDirection: Vector3;
+  /**
+   * how far the moon is ahead of the sun as seen from the earth, degrees, 0 is new, 90 first quarter, 180 full moon
+   */
+  phaseAngle: number;
+  /**
+   * how far the place has turned on since the sun was in its south (or north), degrees, 0 is noon, 180 midnight
+   */
+  placeAngle: number;
+  /**
+   * lit part of the disc the observer sees, 0 to 1
+   */
+  litPart: number;
 }
