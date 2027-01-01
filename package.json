@@ -18,6 +18,7 @@
     "@react-three/fiber": "^9.1.2",
     "astronomy-engine": "^2.1.19",
     "gif-encoder-2": "^1.0.5",
+    "mediabunny": "^1.66.8",
     "n8ao": "^1.10.1",
     "postprocessing": "^6.37.4",
     "react": "^19.1.0",

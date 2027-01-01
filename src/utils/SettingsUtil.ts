@@ -1,4 +1,5 @@
 import { IObserver, TViewUp } from "../types/IObserver";
+import { CaptureFrameUtil } from "./CaptureFrameUtil";
 import { ReliefUtil } from "./ReliefUtil";
 
 /**
@@ -8,6 +9,14 @@ export interface ISettings {
     observer: IObserver;
     viewUp: TViewUp;
     exaggeration: number;
+    /**
+     * whether the maria are named
+     */
+    names: boolean;
+    /**
+     * size of captured frames, see CaptureFrameUtil.SIZES
+     */
+    size: string;
 }
 
 /**
@@ -16,7 +25,9 @@ export interface ISettings {
 export const DEFAULT_SETTINGS: ISettings = {
     observer: { lat: 48.21, lon: 16.36, height: 170 },
     viewUp: 'sky',
-    exaggeration: ReliefUtil.EXAGGERATION_DEFAULT
+    exaggeration: ReliefUtil.EXAGGERATION_DEFAULT,
+    names: false,
+    size: CaptureFrameUtil.DEFAULT_SIZE.id
 };
 
 /**
@@ -49,13 +60,15 @@ export class SettingsUtil {
      * anything unusable is replaced by its default
      */
     static sanitize(stored: unknown): ISettings {
-        const { observer, viewUp, exaggeration } = (stored ?? {}) as { [K in keyof ISettings]?: unknown };
+        const { observer, viewUp, exaggeration, names, size } = (stored ?? {}) as { [K in keyof ISettings]?: unknown };
         const { lat, lon, height } = (observer ?? {}) as { [K in keyof IObserver]?: unknown };
         const inRange = (value: unknown, min: number, max: number): value is number => typeof value === 'number' && value >= min && value <= max;
         return {
             observer: inRange(lat, -90, 90) && inRange(lon, -180, 180) ? { lat, lon, height: inRange(height, -500, 9000) ? height : 0 } : DEFAULT_SETTINGS.observer,
             viewUp: viewUp === 'north' || viewUp === 'sky' ? viewUp : DEFAULT_SETTINGS.viewUp,
-            exaggeration: inRange(exaggeration, ReliefUtil.EXAGGERATION_MIN, ReliefUtil.EXAGGERATION_MAX) ? exaggeration : DEFAULT_SETTINGS.exaggeration
+            exaggeration: inRange(exaggeration, ReliefUtil.EXAGGERATION_MIN, ReliefUtil.EXAGGERATION_MAX) ? exaggeration : DEFAULT_SETTINGS.exaggeration,
+            names: names === true,
+            size: CaptureFrameUtil.toSize(typeof size === 'string' ? size : undefined).id
         };
     }
 

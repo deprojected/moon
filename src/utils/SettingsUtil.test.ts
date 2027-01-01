@@ -3,8 +3,13 @@ import { DEFAULT_SETTINGS, SettingsUtil } from "./SettingsUtil";
 describe('SettingsUtil', () => {
 
     it('keeps what is usable', () => {
-        const settings = { observer: { lat: -33.87, lon: 151.21, height: 0 }, viewUp: 'north', exaggeration: 2.5 };
+        const settings = { observer: { lat: -33.87, lon: 151.21, height: 0 }, viewUp: 'north', exaggeration: 2.5, names: true, size: '9:16' };
         expect(SettingsUtil.sanitize(JSON.parse(JSON.stringify(settings)))).toEqual(settings);
+    });
+
+    it('fills in what older versions did not store', () => {
+        const { names, size, exaggeration } = SettingsUtil.sanitize({ exaggeration: 2 });
+        expect({ names, size, exaggeration }).toEqual({ names: false, size: '16:10', exaggeration: 2 });
     });
 
     it.each([[null], [[]], ['x'], [{ observer: { lat: 91, lon: 0 }, viewUp: 'left', exaggeration: 50 }], [{ observer: { lat: '1', lon: null } }]])('falls back to the defaults for %j', stored => {

@@ -2,7 +2,6 @@ import { invalidate, useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
 import { AmbientLight, DirectionalLight } from 'three';
 import { IMapsProps, IMoonViewProps, IReliefProps } from '../types/ISceneProps';
-import { ISunProps } from '../types/ISunProps';
 import { ObjectUtil } from '../utils/ObjectUtil';
 import { ReliefUtil } from '../utils/ReliefUtil';
 
@@ -12,9 +11,9 @@ const SUN_DISTANCE = 50;
  */
 const SHADOW_MAP_SIZE = 8192;
 
-const SunCompoment = (props: ISunProps & IMoonViewProps & IReliefProps & IMapsProps) => {
+const SunCompoment = (props: IMoonViewProps & IReliefProps & IMapsProps) => {
 
-  const { moonView, exaggeration, maps, handleSunPosition } = { ...props };
+  const { moonView, exaggeration, maps } = { ...props };
   const lightRef = useRef<DirectionalLight>(new DirectionalLight());
   const ambientLightRef = useRef<AmbientLight>(new AmbientLight());
 
@@ -74,8 +73,6 @@ const SunCompoment = (props: ISunProps & IMoonViewProps & IReliefProps & IMapsPr
     shadow.needsUpdate = true;
 
     invalidate();
-
-    handleSunPosition(pos);
 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [moonView, exaggeration, maps]);

@@ -1,13 +1,10 @@
 import { useThree } from "@react-three/fiber";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Group, Quaternion, WebGLProgramParametersWithUniforms } from "three";
-import { IGlobeProps } from "../types/IGlobeProps";
+import { useLayoutEffect, useMemo, useState } from "react";
+import { Quaternion, WebGLProgramParametersWithUniforms } from "three";
 import { IMapsProps, IMoonViewProps, IReliefProps } from "../types/ISceneProps";
 import { MoonShaderUtil } from "../utils/MoonShaderUtil";
 import { MoonViewUtil } from "../utils/MoonViewUtil";
-import { PLACES } from "../utils/PlaceUtil";
 import { ReliefUtil } from "../utils/ReliefUtil";
-import { TimeUtil } from "../utils/TimeUtil";
 
 /**
  * columns and rows of the mesh, one for every second sample of the heightmap
@@ -15,12 +12,11 @@ import { TimeUtil } from "../utils/TimeUtil";
  */
 const SEGMENTS: [number, number] = [2880, 1440];
 
-function GlobeComponent(props: IGlobeProps & IMoonViewProps & IReliefProps & IMapsProps) {
+function GlobeComponent(props: IMoonViewProps & IReliefProps & IMapsProps) {
 
-    const { moonView, exaggeration, maps, handleLabelAnchors } = { ...props };
+    const { moonView, exaggeration, maps } = { ...props };
 
     const { camera, invalidate } = useThree();
-    const anchorsRef = useRef<Group>(null);
 
     // not a memo: the compiled material keeps the first uniforms
     const [uniforms] = useState(() => MoonShaderUtil.createUniforms());
@@ -28,11 +24,7 @@ function GlobeComponent(props: IGlobeProps & IMoonViewProps & IReliefProps & IMa
 
     const quaternion = useMemo(() => new Quaternion().setFromRotationMatrix(moonView.rotation), [moonView]);
 
-    const scale = useMemo(() => {
-        const nearSide = (TimeUtil.MOON_____DIST.min + TimeUtil.MOON_____DIST.max) / 2 / moonView.distanceKm;
-        // is it on the far side -> invert scale
-        return camera.position.x < 0 ? 1 / nearSide : nearSide;
-    }, [moonView, camera]);
+    const scale = useMemo(() => MoonViewUtil.toScale(moonView, camera), [moonView, camera]);
 
     const displacement = ReliefUtil.toDisplacement(exaggeration);
 
@@ -42,18 +34,8 @@ function GlobeComponent(props: IGlobeProps & IMoonViewProps & IReliefProps & IMa
         invalidate();
     }, [uniforms, maps, exaggeration, invalidate]);
 
-    useEffect(() => {
-        handleLabelAnchors([...anchorsRef.current!.children]);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
-
     return (
         <group quaternion={quaternion} scale={scale}>
-            <group ref={anchorsRef}>
-                {PLACES.filter(place => place.labelled).map(place => (
-                    <object3D key={place.name} name={place.name} position={MoonViewUtil.toPosition(place.lat, place.lon, ReliefUtil.RADIUS)} />
-                ))}
-            </group>
             {
                 maps ? <mesh rotation={[0, Math.PI, 0]} castShadow={true} receiveShadow={true} frustumCulled={false}>
                     <sphereGeometry args={[ReliefUtil.RADIUS, ...SEGMENTS]} />

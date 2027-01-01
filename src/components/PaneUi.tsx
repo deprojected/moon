@@ -1,5 +1,5 @@
 import { Box, InputBase, InputBaseProps, Slider, SliderProps, Typography } from "@mui/material";
-import { KeyboardEvent, ReactNode, useEffect, useRef, useState } from "react";
+import { KeyboardEvent, ReactNode, SelectHTMLAttributes, useEffect, useRef, useState } from "react";
 import { FONT_FAMILY, UI_FONT_FAMILY } from "../utils/FontUtil";
 import { ACCENT, PANEL_TEXT, PANEL_TEXT_DIM } from "../utils/ThemeUtil";
 
@@ -114,3 +114,21 @@ export const PaneInstantField = (props: { value: number, label: string, onChange
     }, props.onChange);
     return <PaneField type="datetime-local" inputProps={{ min: '1900-01-01T00:00', max: '2100-12-31T23:59', 'aria-label': props.label }} {...draft} />;
 };
+
+export const PaneLabel = (props: { children: ReactNode }) => (
+    <Box component="span" sx={{ width: 48, flex: 'none', color: '#c9c6bf' }}>{props.children}</Box>
+);
+
+/**
+ * the browser's select, looking like the fields
+ */
+export const PaneSelect = (props: SelectHTMLAttributes<HTMLSelectElement>) => (
+    <Box
+        component="select"
+        {...props}
+        sx={{
+            height: 44, flex: 1, minWidth: 0, boxSizing: 'border-box', px: '8px', cursor: 'pointer', borderRadius: '8px', border: `1px solid ${PANE_FIELD_BORDER}`,
+            background: PANE_FIELD_BACKGROUND, color: PANEL_TEXT, fontFamily: UI_FONT_FAMILY, fontSize: '14px', colorScheme: 'dark', outline: 'none', '&:focus-visible': { borderColor: ACCENT },
+        }}
+    />
+);

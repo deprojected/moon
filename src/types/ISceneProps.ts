@@ -1,8 +1,7 @@
+import { IRenderProps } from "../components/RenderComponent";
 import { IMoonMaps } from "../utils/useMoonMaps";
 import { IMoonView } from "./IMoonView";
 import { IControlsProps } from "./IControlsProps";
-import { IGlobeProps } from "./IGlobeProps";
-import { ISunProps } from "./ISunProps";
 
 export interface IInstantProps {
   instant: number;
@@ -35,6 +34,5 @@ export interface ISceneProps extends IInstantProps, IMoonViewProps, IReliefProps
    */
   left: number;
   controls: IControlsProps;
-  sun: ISunProps;
-  globe: IGlobeProps;
+  render: IRenderProps;
 }

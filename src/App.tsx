@@ -1,9 +1,11 @@
 import { CssBaseline, ThemeProvider, useMediaQuery } from '@mui/material';
-import { useEffect, useMemo, useState } from 'react';
-import { Object3D, Vector3 } from 'three';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import PanelComponent from './components/PanelComponent';
 import SceneComponent from './components/SceneComponent';
 import "./styles.css";
+import { ICaptureApi } from './types/ICaptureApi';
+import { CaptureFrameUtil } from './utils/CaptureFrameUtil';
+import { EarthUtil } from './utils/EarthUtil';
 import { MoonViewUtil } from './utils/MoonViewUtil';
 import { ISettings, SettingsUtil } from './utils/SettingsUtil';
 import { PANEL_WIDTH, PHONE_QUERY, ThemeUtil } from './utils/ThemeUtil';
@@ -17,16 +19,16 @@ function App() {
   // on phones the panel lies over the moon, so it is closed at first
   const phone = useMediaQuery(PHONE_QUERY, { noSsr: true });
   const [open, setOpen] = useState<boolean>(!phone);
-  const [labelAnchors, setLabelAnchors] = useState<Object3D[]>([]);
-  const [sunPosition, setSunPosition] = useState<Vector3>(() => new Vector3());
+  // the frame is marked while the settings of the video are open
+  const [captureOpen, setCaptureOpen] = useState<boolean>(false);
+  const captureRef = useRef<ICaptureApi>();
 
-  const { observer, viewUp, exaggeration } = settings;
+  const { observer, viewUp, exaggeration, names, size } = settings;
   const moonView = useMemo(() => MoonViewUtil.toView(instant, observer, viewUp), [instant, observer, viewUp]);
 
   useEffect(() => SettingsUtil.save(settings), [settings]);
 
-  // the key handler keeps the first one of these, so it must not read the instant itself
-  const handleStepForward = (millis: number) => setInstant(current => current + millis);
+  const handleStepForward = useCallback((millis: number) => setInstant(current => current + millis), []);
 
   return (
     <ThemeProvider theme={theme}>
@@ -36,16 +38,24 @@ function App() {
         moonView={moonView}
         exaggeration={exaggeration}
         left={open && !phone ? PANEL_WIDTH + 24 : 0}
-        controls={{ instant, labelAnchors, sunPosition, handleStepForward }}
-        sun={{ handleSunPosition: setSunPosition }}
-        globe={{ handleLabelAnchors: setLabelAnchors }}
+        controls={{ handleStepForward }}
+        render={{
+          place: EarthUtil.toText(observer.lat, observer.lon),
+          names,
+          frame: captureOpen ? CaptureFrameUtil.toSize(size) : undefined,
+          captureRef,
+          handleInstant: setInstant
+        }}
       />
       <PanelComponent
         instant={instant}
         moonView={moonView}
         open={open}
+        captureOpen={captureOpen}
+        captureRef={captureRef}
         settings={settings}
         handleOpen={setOpen}
+        handleCaptureOpen={setCaptureOpen}
         handleInstant={setInstant}
         handleStepForward={handleStepForward}
         handleSettings={changes => setSettings(current => ({ ...current, ...changes }))}

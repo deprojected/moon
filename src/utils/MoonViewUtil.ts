@@ -4,6 +4,10 @@ import { IMoonView } from "../types/IMoonView";
 import { IObserver, TViewUp } from "../types/IObserver";
 
 const DEG = Math.PI / 180;
+/**
+ * the moon is drawn at its own size at this distance, in the middle between the closest and the farthest
+ */
+const MEAN_DISTANCE_KM = 381762;
 
 /**
  * orientation and light of the moon for a place on earth and an instant (astronomy-engine)
@@ -62,6 +66,14 @@ export class MoonViewUtil {
             sunDirection: toScene(toSun)
         };
 
+    }
+
+    /**
+     * size of the moon in the scene, where the camera stays at the same distance
+     */
+    static toScale(moonView: IMoonView, camera: { position: { x: number } }): number {
+        const nearSide = MEAN_DISTANCE_KM / moonView.distanceKm;
+        return camera.position.x < 0 ? nearSide : 1 / nearSide;
     }
 
     /**
