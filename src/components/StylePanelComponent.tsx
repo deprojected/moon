@@ -18,7 +18,7 @@ interface IStylePanelProps {
 const StylePanelComponent = ({ settings, handleSettings }: IStylePanelProps) => {
 
   const { exaggeration, names, labelStyle, orbit } = settings;
-  const { size, color, opacity, lines } = labelStyle;
+  const { size, color, opacity } = labelStyle;
   const change = (changes: Partial<ILabelStyle>) => handleSettings({ labelStyle: { ...labelStyle, ...changes } });
 
   return (
@@ -51,7 +51,6 @@ const StylePanelComponent = ({ settings, handleSettings }: IStylePanelProps) => 
         before={<PaneColor label="color of the labels" value={color} disabled={!names} onChange={value => change({ color: value })} />}
         onChange={value => change({ opacity: value / 100 })}
       />
-      <PaneSwitch id="style-lines" label="leader lines" title="lines from the maria to their names" checked={lines} disabled={!names} onChange={checked => change({ lines: checked })} />
       <PaneRow>
         <Button fullWidth disabled={!names || JSON.stringify(labelStyle) === JSON.stringify(DEFAULT_SETTINGS.labelStyle)} onClick={() => handleSettings({ labelStyle: DEFAULT_SETTINGS.labelStyle })}>reset the look of the labels</Button>
       </PaneRow>

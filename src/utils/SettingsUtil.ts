@@ -38,7 +38,7 @@ export const DEFAULT_SETTINGS: ISettings = {
     viewFrom: 'place',
     exaggeration: ReliefUtil.EXAGGERATION_DEFAULT,
     names: false,
-    labelStyle: { size: 13, color: 0xe6e6e6, opacity: 0.9, lines: true },
+    labelStyle: { size: 13, color: 0xe6e6e6, opacity: 0.9 },
     orbit: false,
     size: CaptureFrameUtil.DEFAULT_SIZE.id
 };
@@ -86,8 +86,7 @@ export class SettingsUtil {
             labelStyle: {
                 size: inRange(label.size, LABEL_SIZE_MIN, LABEL_SIZE_MAX) ? label.size : DEFAULT_SETTINGS.labelStyle.size,
                 color: inRange(label.color, 0, 0xffffff) ? Math.round(label.color) : DEFAULT_SETTINGS.labelStyle.color,
-                opacity: inRange(label.opacity, 0, 1) ? label.opacity : DEFAULT_SETTINGS.labelStyle.opacity,
-                lines: label.lines !== false
+                opacity: inRange(label.opacity, 0, 1) ? label.opacity : DEFAULT_SETTINGS.labelStyle.opacity
             },
             orbit: orbit === true,
             size: CaptureFrameUtil.toSize(typeof size === 'string' ? size : undefined).id

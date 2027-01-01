@@ -35,10 +35,6 @@ export interface ILabelStyle {
      * 0 to 1, names on the night side are fainter
      */
     opacity: number;
-    /**
-     * whether lines lead from the places to their names
-     */
-    lines: boolean;
 }
 
 /**
@@ -161,14 +157,12 @@ export class FrameInfoUtil {
         }
         context.save();
         context.fillStyle = context.strokeStyle = `#${style.color.toString(16).padStart(6, '0')}`;
-        if (style.lines) {
-            context.globalAlpha = style.opacity * opacity * DIM_ALPHA / ALPHA;
-            context.lineWidth = 1;
-            context.beginPath();
-            context.moveTo(x, y);
-            context.lineTo(endX, endY);
-            context.stroke();
-        }
+        context.globalAlpha = style.opacity * opacity * DIM_ALPHA / ALPHA;
+        context.lineWidth = 1;
+        context.beginPath();
+        context.moveTo(x, y);
+        context.lineTo(endX, endY);
+        context.stroke();
 
         context.font = `${style.size}px ${HUD_FONT_FAMILY}`;
         context.globalAlpha = style.opacity * opacity;
