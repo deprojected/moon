@@ -4,7 +4,17 @@ import { ACCENT } from "./ThemeUtil";
 
 const DEG = Math.PI / 180;
 const LIGHT = 'rgb(230, 230, 230)';
-const NIGHT = 'rgb(62, 62, 60)';
+/**
+ * longer than the dots of the line to a moon below the horizon
+ */
+const ORBIT_DASH = [5, 4];
+/**
+ * earth and moon are drawn as the moon's disc beside the elevation scale of the globe app (MoonPhaseUtil.drawDisc): the lit part outlined and filled lightly, the limb of the dark part fainter
+ */
+const BODY_LINE_WIDTH = 1.5;
+const LIT_LINE_ALPHA = 0.63;
+const LIT_FILL_ALPHA = 0.225;
+const DARK_LINE_ALPHA = 0.27;
 const MARGIN = 28;
 const FONT_SIZE = 13;
 /**
@@ -102,11 +112,16 @@ export class OrbitDiagramUtil {
 
         context.globalAlpha = 0.4;
         context.beginPath();
-        context.arc(0, 0, ORBIT * radius, 0, 2 * Math.PI);
+        // open where the moon is, which is see-through
+        const gap = 2 * Math.asin(MOON / ORBIT / 2);
+        const moonAngle = Math.PI - phaseAngle * DEG;
+        context.arc(0, 0, ORBIT * radius, moonAngle + gap, moonAngle - gap + 2 * Math.PI);
+        context.setLineDash(ORBIT_DASH);
         context.stroke();
+        context.setLineDash([]);
 
-        context.globalAlpha = 1;
         OrbitDiagramUtil.drawBody(context, 0, 0, EARTH * radius);
+        OrbitDiagramUtil.drawBody(context, moon.x, moon.y, MOON * radius);
 
         // dotted while the earth is in the way, the moon is drawn too close for the line itself to show it
         context.strokeStyle = context.fillStyle = ACCENT;
@@ -114,13 +129,13 @@ export class OrbitDiagramUtil {
         context.setLineDash(altitude >= 0 ? [] : [1.5, 4]);
         context.beginPath();
         context.moveTo(place.x, place.y);
-        context.lineTo(moon.x, moon.y);
+        // up to the edge of the moon
+        const share = 1 - MOON * radius / Math.hypot(moon.x - place.x, moon.y - place.y);
+        context.lineTo(place.x + (moon.x - place.x) * share, place.y + (moon.y - place.y) * share);
         context.stroke();
         context.setLineDash([]);
 
         context.globalAlpha = 1;
-        OrbitDiagramUtil.drawBody(context, moon.x, moon.y, MOON * radius);
-        context.fillStyle = ACCENT;
         context.beginPath();
         context.arc(place.x, place.y, 3.5, 0, 2 * Math.PI);
         context.fill();
@@ -133,16 +148,22 @@ export class OrbitDiagramUtil {
      * a disc whose left half is in the sun
      */
     private static drawBody(context: CanvasRenderingContext2D, x: number, y: number, radius: number): void {
-        context.fillStyle = NIGHT;
-        context.beginPath();
-        context.arc(x, y, radius, 0, 2 * Math.PI);
-        context.fill();
         context.save();
-        context.shadowColor = 'transparent';
-        context.fillStyle = LIGHT;
+        context.lineWidth = BODY_LINE_WIDTH;
+        context.lineJoin = 'round';
+        context.fillStyle = context.strokeStyle = LIGHT;
+        // the lit half, closed by the line between day and night
         context.beginPath();
         context.arc(x, y, radius, Math.PI / 2, Math.PI * 3 / 2);
+        context.closePath();
+        context.globalAlpha = LIT_FILL_ALPHA;
         context.fill();
+        context.globalAlpha = LIT_LINE_ALPHA;
+        context.stroke();
+        context.beginPath();
+        context.arc(x, y, radius, -Math.PI / 2, Math.PI / 2);
+        context.globalAlpha = DARK_LINE_ALPHA;
+        context.stroke();
         context.restore();
     }
 
