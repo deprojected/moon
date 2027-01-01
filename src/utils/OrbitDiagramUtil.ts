@@ -22,6 +22,10 @@ const FONT_SIZE = 13;
  */
 const CAPTION_GAP = 12;
 /**
+ * of the longest caption, waxing gibbous · 100 %
+ */
+const CAPTION_WIDTH = 188;
+/**
  * the moon is named new, full or a quarter within half a day of it, it moves 12.2° a day against the sun
  */
 const PHASE_TOLERANCE = 6.1;
@@ -41,6 +45,10 @@ const RADIUS_SQUARE = 56;
 const EARTH = 0.26;
 const MOON = 0.12;
 const ORBIT = 1 - MOON;
+/**
+ * where the arrows of the sunlight begin
+ */
+const SUN_TAIL = -1.5;
 
 /**
  * schematic drawing of the earth, the moon and the sunlight, seen from above the north pole of the earth, the sun always at the left
@@ -74,6 +82,17 @@ export class OrbitDiagramUtil {
     }
 
     /**
+     * the corner the diagram takes, from its left and lower edge to the upper right corner of the frame, in layout units
+     */
+    static toCorner(width: number, height: number): { left: number, bottom: number } {
+        const radius = OrbitDiagramUtil.toRadius(width, height);
+        return {
+            left: width - MARGIN - Math.max(CAPTION_WIDTH, (1 - SUN_TAIL) * radius),
+            bottom: MARGIN + FONT_SIZE * 0.75 + CAPTION_GAP + 2 * radius
+        };
+    }
+
+    /**
      * @param width of the frame in layout units
      */
     static draw(context: CanvasRenderingContext2D, moonView: IMoonView, width: number, height: number): void {
@@ -96,7 +115,7 @@ export class OrbitDiagramUtil {
 
         // the sunlight
         const tip = -1.14 * radius;
-        const tail = -1.5 * radius;
+        const tail = SUN_TAIL * radius;
         [-0.34, 0, 0.34].forEach(row => {
             const y = row * radius;
             context.beginPath();

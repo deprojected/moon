@@ -75,7 +75,7 @@ const PLACE_RISE = 36;
  * narrow and low enough to stay clear of the moon on a square frame, also of the closest moon
  */
 const PLACE_LETTER_SPACING = 0.5;
-const LABEL_GAP = 6;
+export const LABEL_GAP = 6;
 
 const SIGNATURE = '@deprojected';
 const CREDIT = 'NASA SVS, LRO';
@@ -172,17 +172,23 @@ export class FrameInfoUtil {
 
         context.font = `${style.size}px ${HUD_FONT_FAMILY}`;
         context.globalAlpha = style.opacity * opacity;
-        const right = endX >= width / 2;
-        context.textAlign = right ? 'left' : 'right';
-        const textW = context.measureText(name).width;
-        const room = right ? width - endX : endX;
-        if (room >= textW + 2 * LABEL_GAP) {
-            context.fillText(name, endX + (right ? LABEL_GAP : -LABEL_GAP), endY + style.size / 3);
-        } else {
-            // on a square or upright frame long names reach over the disc, on the side of the line's end the line does not run to
-            context.fillText(name, right ? width - LABEL_GAP - textW : LABEL_GAP + textW, endY < height / 2 ? endY - LABEL_GAP : endY + LABEL_GAP + style.size * 0.7);
-        }
+        context.textAlign = 'left';
+        const place = FrameInfoUtil.toTextPlace(endX, endY, context.measureText(name).width, style.size, width, height);
+        context.fillText(name, place.x, place.y);
         context.restore();
+    }
+
+    /**
+     * where a name is written at the end of its line: its left edge and its baseline
+     */
+    static toTextPlace(endX: number, endY: number, textWidth: number, size: number, width: number, height: number): { x: number, y: number } {
+        const right = endX >= width / 2;
+        const room = right ? width - endX : endX;
+        if (room >= textWidth + 2 * LABEL_GAP) {
+            return { x: right ? endX + LABEL_GAP : endX - LABEL_GAP - textWidth, y: endY + size / 3 };
+        }
+        // on a square or upright frame long names reach over the disc, on the side of the line's end the line does not run to
+        return { x: right ? width - LABEL_GAP - textWidth : LABEL_GAP, y: endY < height / 2 ? endY - LABEL_GAP : endY + LABEL_GAP + size * 0.7 };
     }
 
 }

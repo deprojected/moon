@@ -9,6 +9,7 @@ import { loadFont } from '../utils/FontUtil';
 import { FrameInfoUtil, ILabelStyle } from '../utils/FrameInfoUtil';
 import { LabelUtil } from '../utils/LabelUtil';
 import { MoonViewUtil } from '../utils/MoonViewUtil';
+import { OrbitDiagramUtil } from '../utils/OrbitDiagramUtil';
 import { SequenceUtil } from '../utils/SequenceUtil';
 import { VideoUtil } from '../utils/VideoUtil';
 
@@ -75,7 +76,7 @@ const RenderComponent = (props: IRenderProps & IInstantProps & IMoonViewProps) =
     FrameInfoUtil.draw(context, {
       instant: current.instant,
       place: current.place,
-      labels: current.names ? LabelUtil.toLabels(view, current.moonView, MoonViewUtil.toScale(current.moonView), width, height, current.labelStyle.size) : [],
+      labels: current.names ? LabelUtil.toLabels(view, current.moonView, MoonViewUtil.toScale(current.moonView), width, height, current.labelStyle.size, current.orbit ? OrbitDiagramUtil.toCorner(width, height) : undefined) : [],
       labelStyle: current.labelStyle,
       orbit: current.orbit ? current.moonView : undefined
     }, width, height);
