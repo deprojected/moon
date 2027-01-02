@@ -21,9 +21,9 @@ describe('OrbitDiagramUtil', () => {
                 expect(distance + Math.hypot(moon.x + earth.x, moon.y + earth.y)).toBeCloseTo(2);
                 return distance;
             };
-            expect(toDistance(perigeeAngle)).toBeCloseTo(0.75);
-            expect(toDistance(perigeeAngle + 180)).toBeCloseTo(1.25);
-            expect(toDistance(perigeeAngle + 90)).toBeGreaterThan(0.75);
+            expect(toDistance(perigeeAngle)).toBeCloseTo(0.875);
+            expect(toDistance(perigeeAngle + 180)).toBeCloseTo(1.125);
+            expect(toDistance(perigeeAngle + 90)).toBeGreaterThan(0.875);
         });
     });
 

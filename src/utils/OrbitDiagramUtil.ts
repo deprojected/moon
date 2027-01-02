@@ -42,8 +42,8 @@ const RADIUS_SQUARE = 56;
 /**
  * sizes as parts of the radius, nothing is to scale: the moon is 30 earth diameters away
  */
-const EARTH = 0.26;
-const MOON = 0.12;
+const EARTH = 0.2;
+const MOON = 0.09;
 /**
  * half the length of the orbit
  */
@@ -51,7 +51,7 @@ const ORBIT = 0.84;
 /**
  * how far the earth is from the middle of the orbit as a share of its half length, in nature 0.055 on average, which would hardly be seen
  */
-const ECCENTRICITY = 0.25;
+const ECCENTRICITY = 0.125;
 /**
  * outer end of the tick at the closest point of the orbit
  */
