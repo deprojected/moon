@@ -23,8 +23,8 @@ main.tsx → App.tsx                 (owns the state: instant, settings, panel, 
 - **Scene:** the observer looks along +x from (−100, 0, 0), y is up, +z is right in the picture, 1 unit is 1000 km. The camera's distance is fixed, the moon is scaled by its real distance (`MoonViewUtil.toScale`).
 - **Camera:** `CameraView` connects the orbit controls with the panel: angles around the moon and `reset()` to the observer's view. Anything that depends on the camera must follow it while it turns, not only when the time changes.
 - **Panel inset:** the panel reports what it covers, the canvas takes the rest of the window.
-- **Astronomy:** all of it is in `MoonViewUtil.toView(instant, observer, up, from)`: libration, sun, tilt, distance, altitude. Times are ms since epoch, shown in UTC.
-- **Relief:** the 16-bit heightmap is decoded in a worker (`ReliefWorker`, `PngUtil`), as browsers reduce it to 8 bits. `MoonShaderUtil` takes normals from the slopes.
+- **Astronomy:** all of it is in `MoonViewUtil.toView(instant, observer, up, from)`: libration, sun, tilt, distance, altitude, the earth's shadow. `EclipseUtil` lists the lunar eclipses. Times are ms since epoch, shown in UTC.
+- **Relief:** the 16-bit heightmap is decoded in a worker (`ReliefWorker`, `PngUtil`), as browsers reduce it to 8 bits. `MoonShaderUtil` takes normals from the slopes, and the sunlight the earth covers during an eclipse.
 - **Detail:** `DetailUtil` picks the maps, the mesh and the shadow map once: full, or light for touch devices and little memory, where the full ones (over 1 GB) crash the tab. Convert both sizes of a map when it changes.
 - **Loading:** `useMoonMaps` loads the color map first, the moon is shown smooth with it, then the relief (23 MB). `LoadProgress` carries the state to `LoadingComponent`; pictures and videos wait for the relief.
 - **Frame info:** `FrameInfoUtil` draws date, time, place, signature, names and the orbit diagram (`OrbitDiagramUtil`) on screen and into captured frames, in layout units (shorter side 800, see `CaptureFrameUtil`).

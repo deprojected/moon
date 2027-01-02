@@ -1,12 +1,15 @@
 import { Box, Button } from '@mui/material';
-import { useState, useSyncExternalStore } from 'react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
 import { IMoonView } from '../types/IMoonView';
 import { CameraView } from '../utils/CameraView';
+import { EclipseUtil, IEclipse, IPeriod } from '../utils/EclipseUtil';
+import { FrameInfoUtil } from '../utils/FrameInfoUtil';
+import { MoonViewUtil } from '../utils/MoonViewUtil';
 import { ISettings } from '../utils/SettingsUtil';
 import { PANEL_TEXT_DIM } from '../utils/ThemeUtil';
 import { TimeUtil } from '../utils/TimeUtil';
 import EarthComponent from './EarthComponent';
-import { Pane, PaneInstantField, PaneLabel, PaneNote, PaneNumberField, PaneRow, PaneSection, PaneToggleChip, PaneValueRow } from './PaneUi';
+import { Pane, PaneInstantField, PaneLabel, PaneNote, PaneNumberField, PaneRow, PaneSection, PaneSelect, PaneToggleChip, PaneValueRow } from './PaneUi';
 
 interface IViewPanelProps {
   instant: number;
@@ -24,6 +27,10 @@ const STEPS = [
   { label: '+1 d', millis: TimeUtil.MILLISECONDS_PER__DAY }
 ];
 
+const ECLIPSE_YEARS = 10;
+
+const toPeriodText = ({ start, end }: IPeriod) => `${FrameInfoUtil.toTime(start).time} to ${FrameInfoUtil.toTime(end).time}`;
+
 /**
  * the view tab of the panel: where and when the moon is seen, and the camera
  *
@@ -38,6 +45,22 @@ const ViewPanelComponent = (props: IViewPanelProps) => {
   const distance = Math.round(moonView.distanceKm).toLocaleString('en-US');
   const { azimuth, elevation, home } = useSyncExternalStore(cameraView.subscribe, cameraView.getState);
   const [centerCount, setCenterCount] = useState<number>(0);
+
+  // those to come, from today on, whatever instant is shown
+  const [eclipses] = useState(() => EclipseUtil.toEclipses(Date.now() - TimeUtil.MILLISECONDS_PER__DAY, Date.now() + ECLIPSE_YEARS * 365.25 * TimeUtil.MILLISECONDS_PER__DAY));
+  const eclipsed = moonView.shadow?.eclipse !== undefined;
+  const eclipse = useMemo(() => eclipsed ? EclipseUtil.toEclipseAt(instant, eclipses) : undefined, [eclipsed, instant, eclipses]);
+  // another one is listed while it is shown
+  const listed = !eclipse || eclipses.includes(eclipse) ? eclipses : [eclipse, ...eclipses];
+
+  const toHeightText = ({ start, maximum, end }: IEclipse) => {
+    const [first, middle, last] = [start, maximum, end].map(at => MoonViewUtil.toView(at, observer, viewUp).altitude);
+    const height = `${Math.abs(middle).toFixed(0)}° ${middle >= 0 ? 'above' : 'below'} the horizon at the maximum`;
+    const up = [first, middle, last].filter(altitude => altitude >= 0).length;
+    return up === 3 ? `The whole eclipse is seen from your location, the moon is ${height}.`
+      : up === 0 ? `It is not seen from your location, the moon is ${height}.`
+        : `A part of it is seen from your location, the moon is ${height}.`;
+  };
 
   const handlePlace = (lat: number, lon: number) => {
     // heights of places are not known here, they change the view by less than can be seen
@@ -82,6 +105,26 @@ const ViewPanelComponent = (props: IViewPanelProps) => {
       <PaneRow gap="6px">
         {STEPS.map(step => <Button key={step.label} sx={{ flex: 1, px: 0 }} onClick={() => handleInstant(instant + step.millis)}>{step.label}</Button>)}
       </PaneRow>
+
+      <PaneSection title="lunar eclipses" />
+      <PaneRow>
+        <PaneSelect aria-label="lunar eclipse to show" value={eclipse?.maximum ?? ''} onChange={e => handleInstant(Number(e.target.value))}>
+          <option value="" disabled hidden>go to an eclipse</option>
+          {listed.map(e => <option key={e.maximum} value={e.maximum} style={{ color: e.kind === 'penumbral' ? PANEL_TEXT_DIM : undefined }}>{EclipseUtil.toText(e)}</option>)}
+        </PaneSelect>
+      </PaneRow>
+      {eclipse ? <>
+        <PaneRow gap="6px">
+          {([['start', eclipse.start], ['maximum', eclipse.maximum], ['end', eclipse.end]] as const).map(([label, at]) =>
+            <Button key={label} title={`go to the ${label} of the eclipse`} sx={{ flex: 1, px: 0, flexDirection: 'column', lineHeight: 1.3 }} onClick={() => handleInstant(at)}>
+              <Box component="span" sx={{ fontSize: '11px', color: PANEL_TEXT_DIM }}>{label}</Box>{FrameInfoUtil.toTime(at).time}
+            </Button>)}
+        </PaneRow>
+        <PaneNote>
+          {eclipse.partial ? `In the full shadow from ${toPeriodText(eclipse.partial)}${eclipse.total ? `, total from ${toPeriodText(eclipse.total)}` : ''} UTC.` : 'Only in the half shadow, which is hardly seen.'}
+          {center ? '' : ` ${toHeightText(eclipse)}`}
+        </PaneNote>
+      </> : <PaneNote>Those of the next {ECLIPSE_YEARS} years. In a penumbral eclipse the moon is only dimmed a little.</PaneNote>}
 
       <PaneSection title="camera" />
       <PaneRow gap="6px">

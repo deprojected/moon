@@ -31,7 +31,7 @@ const HelpComponent = () => (
     <Terms rows={[['f', 'one hour forward'], ['p', 'save the view as a picture'], ['h', 'this help']]} />
     <PaneSection title="tabs" />
     <Terms rows={[
-      ['View', 'where the moon is viewed from (a location, click the globe or type it, or the earth\'s center), the time and the camera'],
+      ['View', 'where the moon is viewed from (a location, click the globe or type it, or the earth\'s center), the time, the lunar eclipses to come and the camera'],
       ['Style', 'the relief, the names of the maria and the orbit diagram'],
       ['Capture', 'videos of a range of time, encoded in the browser, and the size of pictures']
     ]} />
@@ -45,6 +45,11 @@ const HelpComponent = () => (
       Earth and moon from above the north pole, with the sunlight coming from the left. The moon goes around counterclockwise in a month, the yellow dot, your location, in a day.
       The orbit is an ellipse, so the moon gets closer and larger, and farther and smaller; the tick marks its closest point. A full moon there is called a supermoon.
       Sizes and distances are not to scale: the moon is 30 earth diameters away, and the earth is less than half as far off the middle of the orbit as drawn. Most full moons are no eclipse, as the moon passes above or below the shadow of the earth.
+    </PaneNote>
+    <PaneSection title="lunar eclipses" />
+    <PaneNote>
+      The moon passes through the shadow of the earth, whose place and size are calculated. In the half shadow (penumbra) the earth covers a part of the sun, in the full shadow (umbra) all of it.
+      The red light there is bent around the earth by its atmosphere. Its color is an estimate, as it depends on dust and clouds, and it is drawn much brighter than it is, so it can be seen beside the sunlit part.
     </PaneNote>
     <PaneSection title="sources" />
     <PaneNote>
