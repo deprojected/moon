@@ -94,7 +94,7 @@ function App() {
         inset={inset}
         cameraView={cameraView}
         loadProgress={loadProgress}
-        render={{ place: turned ? TURNED_NOTICE : `viewed from: ${viewFrom === 'center' ? 'earth\'s center' : EarthUtil.toText(observer.lat, observer.lon)}`, names, labelStyle, orbit, shadowOutline, frame: size, captureRef, handleInstant: setInstant }}
+        render={{ place: turned ? TURNED_NOTICE : `viewed from: ${viewFrom === 'center' ? 'earth\'s center' : EarthUtil.toText(observer.lat, observer.lon)}`, turned, names, labelStyle, orbit, shadowOutline, frame: size, captureRef, handleInstant: setInstant }}
       />
       <LoadingComponent loadProgress={loadProgress} />
       <PanelComponent

@@ -1,4 +1,5 @@
 import { IMoonView } from "../types/IMoonView";
+import { DirectionUtil, IDirections } from "./DirectionUtil";
 import { HUD_FONT_FAMILY } from "./FontUtil";
 import { OrbitDiagramUtil } from "./OrbitDiagramUtil";
 import { IShadowOutline } from "./ShadowOutlineUtil";
@@ -22,6 +23,10 @@ export interface IFrameInfo {
      * edges of the earth's shadow, undefined for none
      */
     shadow?: IShadowOutline;
+    /**
+     * where up and the earth are in a turned view, undefined in the view from earth
+     */
+    directions?: IDirections;
 }
 
 /**
@@ -82,7 +87,11 @@ export const LABEL_GAP = 6;
  * the edges of the earth's shadow, longer than those of the orbit diagram
  */
 const SHADOW_DASH = [8, 6];
-const PENUMBRA_ALPHA = 0.4;
+/**
+ * the copper red of the eclipsed moon, light enough to be seen on it
+ */
+const SHADOW_COLOR = 'rgb(240, 138, 92)';
+const PENUMBRA_ALPHA = 0.5;
 
 const SIGNATURE = '@deprojected';
 const CREDIT = 'NASA SVS, LRO';
@@ -126,11 +135,15 @@ export class FrameInfoUtil {
         context.textBaseline = 'alphabetic';
 
         if (info.shadow) {
-            FrameInfoUtil.drawShadow(context, info.shadow, width, height, info.orbit ? OrbitDiagramUtil.toCorner(width, height) : undefined);
+            FrameInfoUtil.drawShadow(context, info, info.shadow, width, height);
         }
         info.labels.forEach(label => FrameInfoUtil.drawLabel(context, label, info.labelStyle, width, height));
         if (info.orbit) {
             OrbitDiagramUtil.draw(context, info.orbit, width, height);
+        }
+
+        if (info.directions) {
+            DirectionUtil.draw(context, info.directions);
         }
 
         const { date, time } = FrameInfoUtil.toTime(info.instant);
@@ -164,15 +177,21 @@ export class FrameInfoUtil {
 
     }
 
-    private static drawShadow(context: CanvasRenderingContext2D, { umbra, penumbra }: IShadowOutline, width: number, height: number, corner?: { left: number, bottom: number }): void {
+    private static drawShadow(context: CanvasRenderingContext2D, { orbit, directions }: IFrameInfo, { umbra, penumbra }: IShadowOutline, width: number, height: number): void {
         context.save();
-        if (corner) {
-            // the diagram has dashed lines of its own, all but its corner is drawn on
-            context.beginPath();
-            context.rect(0, 0, corner.left - LABEL_GAP, height);
-            context.rect(corner.left - LABEL_GAP, corner.bottom + LABEL_GAP, width, height);
-            context.clip();
+        // the diagrams have lines of their own, all but their corners is drawn on
+        context.beginPath();
+        context.rect(0, 0, width, height);
+        if (orbit) {
+            const { left, bottom } = OrbitDiagramUtil.toCorner(width, height);
+            context.rect(left - LABEL_GAP, 0, width - left + LABEL_GAP, bottom + LABEL_GAP);
         }
+        if (directions) {
+            const { right, bottom } = DirectionUtil.toCorner();
+            context.rect(0, 0, right + LABEL_GAP, bottom + LABEL_GAP);
+        }
+        context.clip('evenodd');
+        context.strokeStyle = SHADOW_COLOR;
         context.lineWidth = 1.5;
         context.setLineDash(SHADOW_DASH);
         ([[umbra, ALPHA], [penumbra, PENUMBRA_ALPHA]] as const).forEach(([lines, alpha]) => {

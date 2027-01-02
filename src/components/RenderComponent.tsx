@@ -5,6 +5,7 @@ import { HalfFloatType, PerspectiveCamera } from 'three';
 import { ICaptureApi, ICaptureJob } from '../types/ICaptureApi';
 import { IInstantProps, IMoonViewProps } from '../types/ISceneProps';
 import { CaptureFrameUtil, ICaptureSize } from '../utils/CaptureFrameUtil';
+import { DirectionUtil } from '../utils/DirectionUtil';
 import { loadFont } from '../utils/FontUtil';
 import { FrameInfoUtil, ILabelStyle } from '../utils/FrameInfoUtil';
 import { LabelUtil } from '../utils/LabelUtil';
@@ -19,6 +20,10 @@ export interface IRenderProps {
    * shown on the picture, i.e. 48.21°N, 16.36°E, or a notice while the moon is not shown as seen from there
    */
   place: string;
+  /**
+   * whether the moon is seen from another side than from earth, the directions of up and of the earth are shown then
+   */
+  turned: boolean;
   /**
    * whether the maria are named
    */
@@ -76,7 +81,7 @@ const nextPaint = () => new Promise<void>(resolve => {
  */
 const RenderComponent = (props: IRenderProps & IInstantProps & IMoonViewProps) => {
 
-  const { instant, moonView, place, names, labelStyle, orbit, shadowOutline, frame, captureRef, handleInstant } = props;
+  const { instant, moonView, place, turned, names, labelStyle, orbit, shadowOutline, frame, captureRef, handleInstant } = props;
   const { camera, gl, scene, size, viewport, invalidate } = useThree();
 
   const composerRef = useRef<EffectComposer | undefined>(undefined);
@@ -103,9 +108,10 @@ const RenderComponent = (props: IRenderProps & IInstantProps & IMoonViewProps) =
     FrameInfoUtil.draw(context, {
       instant: current.instant,
       place: current.place,
-      labels: current.names ? LabelUtil.toLabels(view, current.moonView, MoonViewUtil.toScale(current.moonView), width, height, current.labelStyle.size, current.orbit ? OrbitDiagramUtil.toCorner(width, height) : undefined) : [],
+      labels: current.names ? LabelUtil.toLabels(view, current.moonView, MoonViewUtil.toScale(current.moonView), width, height, current.labelStyle.size, current.orbit ? OrbitDiagramUtil.toCorner(width, height) : undefined, current.turned ? DirectionUtil.toCorner() : undefined) : [],
       labelStyle: current.labelStyle,
       orbit: current.orbit ? current.moonView : undefined,
+      directions: current.turned ? DirectionUtil.toDirections(view) : undefined,
       shadow: current.shadowOutline && shadow ? ShadowOutlineUtil.toOutline(view, shadow, MoonViewUtil.toScale(current.moonView), width, height) : undefined
     }, width, height);
     context.restore();
@@ -303,7 +309,7 @@ const RenderComponent = (props: IRenderProps & IInstantProps & IMoonViewProps) =
       waitingRef.current = undefined;
     }
     invalidate();
-  }, [instant, moonView, place, names, labelStyle, orbit, shadowOutline, invalidate]);
+  }, [instant, moonView, place, turned, names, labelStyle, orbit, shadowOutline, invalidate]);
 
   useFrame(() => {
 

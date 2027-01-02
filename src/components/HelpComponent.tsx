@@ -27,6 +27,7 @@ const HelpComponent = () => (
       ['right drag', 'move the moon'],
       ['crosshair', 'the button at the top: back to the view from earth']
     ]} />
+    <PaneNote>While the view is turned, the small ball at the upper left shows where up is in the view from earth, and the yellow dot where the earth with your location is, dotted if it points away from you.</PaneNote>
     <PaneSection title="keys" />
     <Terms rows={[['f', 'one hour forward'], ['p', 'save the view as a picture'], ['h', 'this help']]} />
     <PaneSection title="tabs" />

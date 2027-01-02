@@ -35,8 +35,9 @@ export class LabelUtil {
      * @param camera with the aspect and the field of view of the picture
      * @param width of the picture in layout units, as the height and the font size of the names
      * @param corner at the upper right that names keep out of, none if not given
+     * @param cornerLeft the same at the upper left
      */
-    static toLabels(camera: PerspectiveCamera, moonView: IMoonView, scale: number, width: number, height: number, fontSize: number, corner?: { left: number, bottom: number }): ILabel[] {
+    static toLabels(camera: PerspectiveCamera, moonView: IMoonView, scale: number, width: number, height: number, fontSize: number, corner?: { left: number, bottom: number }, cornerLeft?: { right: number, bottom: number }): ILabel[] {
 
         camera.updateMatrixWorld();
         const toScreen = (position: Vector3) => {
@@ -69,16 +70,16 @@ export class LabelUtil {
         }).filter(label => label.opacity > 0);
 
         LabelUtil.spread(labels, center, fontSize * LINE_HEIGHT);
-        LabelUtil.settle(labels, center, discRadius * (1 + LEADER_SHARE), width, height, fontSize, corner);
+        LabelUtil.settle(labels, center, discRadius * (1 + LEADER_SHARE), width, height, fontSize, corner, cornerLeft);
         return labels;
 
     }
 
     /**
-     * moves names down along the edge of the disc until their text is clear of the corner and of the names above
+     * moves names down along the edge of the disc until their text is clear of the corners and of the names above
      * spread keeps the ends of the lines apart, but a name is written beside or above the end of its line, depending on the room there
      */
-    private static settle(labels: ILabel[], center: { x: number, y: number }, reach: number, width: number, height: number, fontSize: number, corner?: { left: number, bottom: number }): void {
+    private static settle(labels: ILabel[], center: { x: number, y: number }, reach: number, width: number, height: number, fontSize: number, corner?: { left: number, bottom: number }, cornerLeft?: { right: number, bottom: number }): void {
         [-1, 1].forEach(side => {
             const placed: { left: number, right: number, y: number }[] = [];
             labels.filter(({ endX }) => (endX >= width / 2 ? 1 : -1) === side).sort((a, b) => a.endY - b.endY).forEach(label => {
@@ -89,6 +90,7 @@ export class LabelUtil {
                 };
                 const isBlocked = ({ left, right, y }: { left: number, right: number, y: number }) =>
                     corner !== undefined && right > corner.left - LABEL_GAP && y - fontSize < corner.bottom + LABEL_GAP
+                    || cornerLeft !== undefined && left < cornerLeft.right + LABEL_GAP && y - fontSize < cornerLeft.bottom + LABEL_GAP
                     || placed.some(other => Math.abs(other.y - y) < fontSize && left < other.right && other.left < right);
                 let text = toText();
                 while (isBlocked(text) && label.endY < height) {
