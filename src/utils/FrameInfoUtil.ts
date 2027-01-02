@@ -132,7 +132,7 @@ export class FrameInfoUtil {
         context.textBaseline = 'alphabetic';
 
         if (info.shadow) {
-            FrameInfoUtil.drawShadow(context, info, info.shadow, width, height);
+            FrameInfoUtil.drawShadow(context, info.shadow);
         }
         if (info.axes) {
             AxesUtil.draw(context, info.axes);
@@ -173,16 +173,8 @@ export class FrameInfoUtil {
 
     }
 
-    private static drawShadow(context: CanvasRenderingContext2D, { orbit }: IFrameInfo, { umbra, penumbra }: IShadowOutline, width: number, height: number): void {
+    private static drawShadow(context: CanvasRenderingContext2D, { umbra, penumbra }: IShadowOutline): void {
         context.save();
-        // the diagram has lines of its own, all but its corner is drawn on
-        context.beginPath();
-        context.rect(0, 0, width, height);
-        if (orbit) {
-            const { left, bottom } = OrbitDiagramUtil.toCorner(width, height);
-            context.rect(left - LABEL_GAP, 0, width - left + LABEL_GAP, bottom + LABEL_GAP);
-        }
-        context.clip('evenodd');
         context.strokeStyle = SHADOW_COLOR;
         context.lineWidth = 1.5;
         context.setLineDash(SHADOW_DASH);
