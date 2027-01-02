@@ -32,6 +32,10 @@ const STEPS = [
 ];
 
 const ECLIPSE_YEARS = 10;
+/**
+ * a video of an eclipse begins before and ends after it, with the moon out of the shadow
+ */
+const CAPTURE_MARGIN = 5 * TimeUtil.MILLISECONDS_PER_MINUTE;
 const ECLIPSE_BUTTON_SX = { flex: 1, px: 0, flexDirection: 'column', lineHeight: 1.3 };
 
 const toPeriodText = ({ start, end }: IPeriod) => `${FrameInfoUtil.toTime(start).time} to ${FrameInfoUtil.toTime(end).time}`;
@@ -124,7 +128,7 @@ const ViewPanelComponent = (props: IViewPanelProps) => {
             <Button key={label} title={`go to the ${label} of the eclipse`} sx={ECLIPSE_BUTTON_SX} onClick={() => handleInstant(at)}>
               <Box component="span" sx={{ fontSize: '11px', color: PANEL_TEXT_DIM }}>{label}</Box>{FrameInfoUtil.toTime(at).time}
             </Button>)}
-          <Button title="take the time from the start to the end of the eclipse for a video in the capture tab" sx={ECLIPSE_BUTTON_SX} onClick={() => handleCapture(eclipse.start, eclipse.end)}>
+          <Button title="take the time of the eclipse, with 5 minutes more at both ends, for a video in the capture tab" sx={ECLIPSE_BUTTON_SX} onClick={() => handleCapture(eclipse.start - CAPTURE_MARGIN, eclipse.end + CAPTURE_MARGIN)}>
             <Box component="span" sx={{ fontSize: '11px', color: PANEL_TEXT_DIM }}>apply to</Box>capture ›
           </Button>
         </PaneRow>
