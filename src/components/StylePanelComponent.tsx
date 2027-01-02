@@ -62,7 +62,7 @@ const StylePanelComponent = ({ settings, handleSettings }: IStylePanelProps) => 
 
       <PaneSection title="diagram" />
       <PaneSwitch id="style-orbit" label="orbit diagram" title="earth, moon and sunlight, in the upper right corner of the picture" checked={orbit} onChange={checked => handleSettings({ orbit: checked })} />
-      <PaneNote>Seen from above the north pole, also in pictures and videos. The line leads from where you see the moon from, your location or the earth's center, to the moon, dotted while it is below the horizon. The tick marks where the moon comes closest. Around a lunar eclipse the shadow of the earth is shown.</PaneNote>
+      <PaneNote>Seen from above the north pole, also in pictures and videos. The line leads from where you see the moon from, your location or the earth's center, to the moon, dotted while it is below the horizon. The tick marks where the moon comes closest. During a lunar eclipse the shadow of the earth is shown.</PaneNote>
 
     </Pane>
   );

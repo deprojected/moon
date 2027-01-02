@@ -23,9 +23,9 @@ export interface IEarthShadow {
    */
   penumbra: number;
   /**
-   * 1 while it is on the moon, down to 0 where it is too far away to be given
+   * how far the moon is in it, 0 until the half shadow touches it, 1 once the full shadow does
    */
-  nearness: number;
+  depth: number;
   /**
    * how deep the moon is in it now, undefined while it is only close
    */

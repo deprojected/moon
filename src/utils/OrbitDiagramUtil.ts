@@ -221,14 +221,14 @@ export class OrbitDiagramUtil {
         context.lineTo(Math.cos(turn) * TICK_END * radius, Math.sin(turn) * TICK_END * radius);
         context.stroke();
 
-        // from above every full moon seems to be in the shadow, most pass above or below it: it is drawn only when it is there
+        // from above every full moon seems to be in the shadow, most pass above or below it: it is drawn only during an eclipse, as strong as that is seen: the half shadow hardly is at first, so squared
         if (shadow) {
             context.save();
             context.strokeStyle = SHADOW_COLOR;
             context.setLineDash(SHADOW_DASH);
             const { umbra, penumbra } = OrbitDiagramUtil.toShadowEdges(earth, radius);
             ([[umbra, UMBRA_ALPHA], [penumbra, PENUMBRA_ALPHA]] as const).forEach(([edges, alpha]) => edges.forEach(([start, end]) => {
-                context.globalAlpha = alpha * shadow.nearness;
+                context.globalAlpha = alpha * shadow.depth ** 2;
                 context.beginPath();
                 context.moveTo(start.x, start.y);
                 context.lineTo(end.x, end.y);

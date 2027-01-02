@@ -138,15 +138,16 @@ describe('MoonViewUtil', () => {
 
     });
 
-    it('has the shadow of the earth come closer steadily before an eclipse', () => {
-        const toNearness = (time: string) => MoonViewUtil.toView(Date.parse(`2028-12-31T${time}:00Z`), GREENWICH, 'north').shadow?.nearness;
-        // the half shadow reaches the moon at 14:03
-        expect(toNearness('10:00')).toBeUndefined();
-        expect(toNearness('13:00')).toBeGreaterThan(0);
-        expect(toNearness('13:00')).toBeLessThan(toNearness('13:45')!);
-        expect(toNearness('13:45')).toBeLessThan(1);
-        expect(toNearness('14:10')).toBe(1);
-        expect(toNearness('16:52')).toBe(1);
+    it('has the moon go into the shadow of the earth from the half to the full shadow', () => {
+        const toDepth = (time: string) => MoonViewUtil.toView(Date.parse(`2028-12-31T${time}:00Z`), GREENWICH, 'north').shadow?.depth;
+        expect(toDepth('10:00')).toBeUndefined();
+        // the half shadow touches the moon at 14:03, the full one at 15:07
+        expect(toDepth('13:55')).toBe(0);
+        expect(toDepth('14:35')).toBeCloseTo(0.5, 1);
+        expect(toDepth('15:12')).toBe(1);
+        expect(toDepth('16:52')).toBe(1);
+        expect(toDepth('19:10')).toBeCloseTo(0.5, 1);
+        expect(toDepth('19:50')).toBe(0);
     });
 
     describe('the closest point of the orbit', () => {

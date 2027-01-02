@@ -46,7 +46,7 @@ describe('OrbitDiagramUtil', () => {
     });
 
     it('names the eclipse instead of the phase while there is one', () => {
-        const shadow = { center: new Vector3(), axis: new Vector3(1, 0, 0), umbra: 4.6, penumbra: 8.2, nearness: 1 };
+        const shadow = { center: new Vector3(), axis: new Vector3(1, 0, 0), umbra: 4.6, penumbra: 8.2, depth: 1 };
         expect(OrbitDiagramUtil.toCaption({ phaseAngle: 180, litPart: 1, shadow: { ...shadow, eclipse: 'total' } })).toBe('total eclipse');
         expect(OrbitDiagramUtil.toCaption({ phaseAngle: 180, litPart: 1, shadow })).toBe('full moon · 100 %');
     });
