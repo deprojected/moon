@@ -31,7 +31,12 @@ const STEPS = [
   { label: '+1 d', millis: TimeUtil.MILLISECONDS_PER__DAY }
 ];
 
-const ECLIPSE_YEARS = 10;
+/**
+ * the eclipses listed, back and ahead from today
+ */
+const ECLIPSE_YEARS_BACK = 3;
+const ECLIPSE_YEARS_AHEAD = 7;
+const YEAR = 365.25 * TimeUtil.MILLISECONDS_PER__DAY;
 /**
  * a video of an eclipse begins before and ends after it, with the moon out of the shadow
  */
@@ -55,12 +60,14 @@ const ViewPanelComponent = (props: IViewPanelProps) => {
   const { azimuth, elevation, home } = useSyncExternalStore(cameraView.subscribe, cameraView.getState);
   const [centerCount, setCenterCount] = useState<number>(0);
 
-  // those to come, from today on, whatever instant is shown
-  const [eclipses] = useState(() => EclipseUtil.toEclipses(Date.now() - TimeUtil.MILLISECONDS_PER__DAY, Date.now() + ECLIPSE_YEARS * 365.25 * TimeUtil.MILLISECONDS_PER__DAY));
+  // around today, whatever instant is shown
+  const [today] = useState(() => Date.now());
+  const [eclipses] = useState(() => EclipseUtil.toEclipses(today - ECLIPSE_YEARS_BACK * YEAR, today + ECLIPSE_YEARS_AHEAD * YEAR));
   const shadowNear = moonView.shadow !== undefined;
   const eclipse = useMemo(() => shadowNear ? EclipseUtil.toEclipseAt(instant, eclipses) : undefined, [shadowNear, instant, eclipses]);
   // another one is listed while it is shown
-  const listed = !eclipse || eclipses.includes(eclipse) ? eclipses : [eclipse, ...eclipses];
+  const listed = !eclipse || eclipses.includes(eclipse) ? eclipses : [...eclipses, eclipse].sort((a, b) => a.maximum - b.maximum);
+  const groups = [{ label: 'past', list: listed.filter(({ end }) => end < today) }, { label: 'to come', list: listed.filter(({ end }) => end >= today) }];
 
   const toHeightText = ({ start, maximum, end }: IEclipse) => {
     const [first, middle, last] = [start, maximum, end].map(at => MoonViewUtil.toView(at, observer, viewUp).altitude);
@@ -119,7 +126,9 @@ const ViewPanelComponent = (props: IViewPanelProps) => {
       <PaneRow>
         <PaneSelect aria-label="lunar eclipse to show" value={eclipse?.maximum ?? ''} onChange={e => handleInstant(Number(e.target.value))}>
           <option value="" disabled hidden>go to an eclipse</option>
-          {listed.map(e => <option key={e.maximum} value={e.maximum} style={{ color: e.kind === 'penumbral' ? PANEL_TEXT_DIM : undefined }}>{EclipseUtil.toText(e)}</option>)}
+          {groups.map(({ label, list }) => <optgroup key={label} label={label}>
+            {list.map(e => <option key={e.maximum} value={e.maximum} style={{ color: e.kind === 'penumbral' ? PANEL_TEXT_DIM : undefined }}>{EclipseUtil.toText(e)}</option>)}
+          </optgroup>)}
         </PaneSelect>
       </PaneRow>
       {eclipse ? <>
@@ -136,7 +145,7 @@ const ViewPanelComponent = (props: IViewPanelProps) => {
           {eclipse.partial ? `In the full shadow from ${toPeriodText(eclipse.partial)}${eclipse.total ? `, total from ${toPeriodText(eclipse.total)}` : ''} UTC.` : 'Only in the half shadow, which is hardly seen.'}
           {center ? '' : ` ${toHeightText(eclipse)}`}
         </PaneNote>
-      </> : <PaneNote>Those of the next {ECLIPSE_YEARS} years. In a penumbral eclipse the moon is only dimmed a little.</PaneNote>}
+      </> : <PaneNote>Those of the last {ECLIPSE_YEARS_BACK} and the next {ECLIPSE_YEARS_AHEAD} years. In a penumbral eclipse the moon is only dimmed a little.</PaneNote>}
 
       <PaneSection title="camera" />
       <PaneRow gap="6px">

@@ -13,7 +13,7 @@ Time ranges can be exported as MP4 videos, encoded in the browser.
 - Seen from the place or from the earth's center, which leaves out the daily wobble in videos of many days
 - The moon with celestial north up, or tilted as it stands in the sky of the place
 - Relief measured by the Lunar Orbiter Laser Altimeter, with shadows, true to scale or up to 10 times higher
-- Lunar eclipses: a list of those to come, the shadow of the earth on the moon and the red light in it, whose color is an estimate, on request with the outline of the shadow
+- Lunar eclipses: a list of past ones and those to come, the shadow of the earth on the moon and the red light in it, whose color is an estimate, on request with the outline of the shadow
 - Names of the maria, with their size, color and opacity
 - A diagram of earth, moon and sunlight in the corner of the picture, showing where the phase and the changing size come from
 - The view can be turned, moved and zoomed, and set back to the view from the place; faint lines show where up and the earth are while it is turned
