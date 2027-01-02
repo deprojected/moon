@@ -1,6 +1,6 @@
-import { Canvas, ThreeEvent, useThree } from '@react-three/fiber';
+import { Canvas, ThreeEvent, useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef, useState } from 'react';
-import { BufferGeometry, SRGBColorSpace, Texture, TextureLoader, Vector3 } from 'three';
+import { BufferGeometry, Group, SRGBColorSpace, Texture, TextureLoader, Vector3 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/Addons.js';
 import { IObserver } from '../types/IObserver';
 import { AssetUtil } from '../utils/AssetUtil';
@@ -40,6 +40,7 @@ const EarthScene = ({ observer, centerCount, handlePlace }: IEarthProps) => {
 
   const { camera, gl, invalidate } = useThree();
   const controlsRef = useRef<OrbitControls>(undefined);
+  const markerRef = useRef<Group>(null);
   const [map, setMap] = useState<Texture>();
   const [distance, setDistance] = useState<number>(DISTANCE);
 
@@ -101,6 +102,13 @@ const EarthScene = ({ observer, centerCount, handlePlace }: IEarthProps) => {
   const lat = observer.lat * Math.PI / 180;
   const parallelRadius = CIRCLE_RADIUS * Math.cos(lat);
 
+  useFrame(() => {
+    // drawn over the globe, it has to be hidden on the far side
+    if (markerRef.current) {
+      markerRef.current.visible = camera.position.dot(marker) > 1;
+    }
+  });
+
   return <>
     <mesh onClick={handleClick}>
       <sphereGeometry args={[1, 96, 48]} />
@@ -114,14 +122,17 @@ const EarthScene = ({ observer, centerCount, handlePlace }: IEarthProps) => {
         <lineBasicMaterial color={ACCENT} transparent opacity={0.85} toneMapped={false} />
       </lineLoop>
     </group>
-    <mesh position={marker} scale={markerSize}>
-      <sphereGeometry args={[1.7, 24, 12]} />
-      <meshBasicMaterial color="#1a1a18" toneMapped={false} />
-    </mesh>
-    <mesh position={marker.clone().multiplyScalar(1 + markerSize)} scale={markerSize}>
-      <sphereGeometry args={[1.35, 24, 12]} />
-      <meshBasicMaterial color={ACCENT} toneMapped={false} />
-    </mesh>
+    {/* both around the same point and over everything else, so the ring is even from all sides */}
+    <group ref={markerRef} position={marker} scale={markerSize}>
+      <mesh renderOrder={1}>
+        <sphereGeometry args={[1.7, 24, 12]} />
+        <meshBasicMaterial color="#1a1a18" toneMapped={false} transparent depthTest={false} />
+      </mesh>
+      <mesh renderOrder={2}>
+        <sphereGeometry args={[1.35, 24, 12]} />
+        <meshBasicMaterial color={ACCENT} toneMapped={false} transparent depthTest={false} />
+      </mesh>
+    </group>
   </>;
 
 };
