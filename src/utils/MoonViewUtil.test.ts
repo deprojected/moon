@@ -138,4 +138,29 @@ describe('MoonViewUtil', () => {
 
     });
 
+    describe('the closest point of the orbit', () => {
+
+        const HOUR = 3600000;
+        const views = Array.from({ length: 24 * 90 }, (_, i) => MoonViewUtil.toView(Date.parse('2026-12-01T00:00:00Z') + i * HOUR, GREENWICH, 'north', 'center'));
+        const toDifference = (a: number, b: number) => Math.abs((a - b + 540) % 360 - 180);
+
+        it('is where the moon is when it is closest', () => {
+            const closest = views.filter((view, i) => i > 0 && i < views.length - 1 && view.distanceKm < views[i - 1].distanceKm && view.distanceKm <= views[i + 1].distanceKm);
+            expect(closest.length).toBe(3);
+            closest.forEach(view => expect(toDifference(view.phaseAngle, view.perigeeAngle)).toBeLessThan(1));
+        });
+
+        it('moves on slowly, without a jump from one orbit to the next', () => {
+            views.slice(1).forEach((view, i) => expect(toDifference(view.perigeeAngle, views[i].perigeeAngle)).toBeLessThan(0.2));
+        });
+
+        it('is the same whichever instant was asked for before', () => {
+            const instant = Date.parse('2026-12-15T00:00:00Z');
+            const angle = MoonViewUtil.toPerigeeAngle(instant);
+            MoonViewUtil.toPerigeeAngle(Date.parse('1950-06-01T00:00:00Z'));
+            expect(MoonViewUtil.toPerigeeAngle(instant)).toBeCloseTo(angle, 3);
+        });
+
+    });
+
 });

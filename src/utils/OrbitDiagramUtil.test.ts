@@ -12,4 +12,24 @@ describe('OrbitDiagramUtil', () => {
         expect(point.y).toBeCloseTo(y);
     });
 
+    it('puts the moon on an ellipse with the earth in a focus, closest at the perigee', () => {
+        [0, 77, 200].forEach(perigeeAngle => {
+            const toDistance = (phaseAngle: number) => {
+                const { earth, moon } = OrbitDiagramUtil.toOrbit(phaseAngle, perigeeAngle, 1);
+                // the distances to both foci add up to the length of the ellipse
+                const distance = Math.hypot(moon.x - earth.x, moon.y - earth.y);
+                expect(distance + Math.hypot(moon.x + earth.x, moon.y + earth.y)).toBeCloseTo(2);
+                return distance;
+            };
+            expect(toDistance(perigeeAngle)).toBeCloseTo(0.75);
+            expect(toDistance(perigeeAngle + 180)).toBeCloseTo(1.25);
+            expect(toDistance(perigeeAngle + 90)).toBeGreaterThan(0.75);
+        });
+    });
+
+    it('has the moon at the tick at the perigee', () => {
+        const { moon, perigee } = OrbitDiagramUtil.toOrbit(150, 150, 74);
+        expect(Math.hypot(moon.x - perigee.x, moon.y - perigee.y)).toBeCloseTo(0);
+    });
+
 });

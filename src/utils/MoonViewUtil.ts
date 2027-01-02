@@ -1,4 +1,4 @@
-import { Body, GeoMoon, GeoVector, HourAngle, MoonPhase, Observer, ObserverVector, RotateVector, RotationAxis, Rotation_EQD_EQJ, Rotation_HOR_EQJ, KM_PER_AU, Vector } from "astronomy-engine";
+import { Apsis, ApsisKind, Body, EclipticGeoMoon, GeoMoon, GeoVector, HourAngle, MoonPhase, NextLunarApsis, Observer, ObserverVector, RotateVector, RotationAxis, SearchLunarApsis, Rotation_EQD_EQJ, Rotation_HOR_EQJ, KM_PER_AU, Vector } from "astronomy-engine";
 import { Matrix4, Vector3 } from "three";
 import { IMoonView } from "../types/IMoonView";
 import { IObserver, TViewFrom, TViewUp } from "../types/IObserver";
@@ -8,6 +8,22 @@ const DEG = Math.PI / 180;
  * the moon is drawn at its own size at this distance, in the middle between the closest and the farthest
  */
 const MEAN_DISTANCE_KM = 381762;
+const DAY_MILLIS = 86400000;
+/**
+ * longer than any time between two perigees
+ */
+const MAX_PERIGEE_DAYS = 30;
+
+/**
+ * the moon at its closest to the earth
+ */
+interface IPerigee {
+    instant: number;
+    /**
+     * ecliptic longitude in degrees
+     */
+    lon: number;
+}
 
 /**
  * orientation and light of the moon for a place on earth and an instant (astronomy-engine)
@@ -17,6 +33,11 @@ const MEAN_DISTANCE_KM = 381762;
  * @since 01.01.2027
  */
 export class MoonViewUtil {
+
+    /**
+     * the perigees before and after the last instant asked for, searching them takes longer than all the rest
+     */
+    private static perigees?: [IPerigee, IPerigee];
 
     /**
      * @param from the center of the earth has no zenith, north is up there
@@ -71,10 +92,43 @@ export class MoonViewUtil {
             rotation: new Matrix4().makeBasis(toScene(moonX).negate(), poleInScene, toScene(moonY)),
             sunDirection: toScene(toSun),
             phaseAngle: MoonPhase(date),
+            perigeeAngle: MoonViewUtil.toPerigeeAngle(instant),
             placeAngle: HourAngle(Body.Sun, date, place) * 15,
             litPart: (1 + toSun.dot(toObserver)) / 2
         };
 
+    }
+
+    /**
+     * the closest point of the orbit as a phase angle, see IMoonView
+     * its longitude goes evenly from one perigee to the next, so the moon is there just when it is closest; the sun pulls it back and forth in between
+     */
+    static toPerigeeAngle(instant: number): number {
+        if (!MoonViewUtil.perigees || instant < MoonViewUtil.perigees[0].instant || instant > MoonViewUtil.perigees[1].instant) {
+            MoonViewUtil.perigees = MoonViewUtil.toPerigees(instant);
+        }
+        const [before, after] = MoonViewUtil.perigees;
+        const turn = ((after.lon - before.lon + 540) % 360) - 180;
+        const lon = before.lon + turn * (instant - before.instant) / (after.instant - before.instant);
+        const date = new Date(instant);
+        const sunLon = EclipticGeoMoon(date).lon - MoonPhase(date);
+        return ((lon - sunLon) % 360 + 360) % 360;
+    }
+
+    private static toPerigees(instant: number): [IPerigee, IPerigee] {
+        const toPerigee = (apsis: Apsis): IPerigee => ({ instant: apsis.time.date.getTime(), lon: EclipticGeoMoon(apsis.time).lon });
+        let apsis = SearchLunarApsis(new Date(instant - MAX_PERIGEE_DAYS * DAY_MILLIS));
+        let before: IPerigee | undefined;
+        for (; ;) {
+            if (apsis.kind === ApsisKind.Pericenter) {
+                const perigee = toPerigee(apsis);
+                if (before && perigee.instant >= instant) {
+                    return [before, perigee];
+                }
+                before = perigee;
+            }
+            apsis = NextLunarApsis(apsis);
+        }
     }
 
     /**

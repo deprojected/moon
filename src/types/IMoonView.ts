@@ -41,6 +41,10 @@ export interface IMoonView {
    */
   phaseAngle: number;
   /**
+   * where the orbit comes closest to the earth, as the phase angle the moon has there, degrees, 0 to 360
+   */
+  perigeeAngle: number;
+  /**
    * how far the place has turned on since the sun was in its south (or north), degrees, 0 is noon, 180 midnight
    */
   placeAngle: number;

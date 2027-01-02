@@ -31,7 +31,7 @@ const CAPTION_WIDTH = 188;
 const PHASE_TOLERANCE = 6.1;
 
 /**
- * from the middle of the earth to the outer edge of the moon, in layout units
+ * from the middle of the orbit to about the outer edge of the moon, in layout units
  */
 const RADIUS = 84;
 /**
@@ -44,11 +44,40 @@ const RADIUS_SQUARE = 56;
  */
 const EARTH = 0.26;
 const MOON = 0.12;
-const ORBIT = 1 - MOON;
+/**
+ * half the length of the orbit
+ */
+const ORBIT = 0.84;
+/**
+ * how far the earth is from the middle of the orbit as a share of its half length, in nature 0.055 on average, which would hardly be seen
+ */
+const ECCENTRICITY = 0.25;
+/**
+ * outer end of the tick at the closest point of the orbit
+ */
+const TICK_END = 1.05;
 /**
  * where the arrows of the sunlight begin
  */
 const SUN_TAIL = -1.5;
+
+interface IPoint {
+    x: number;
+    y: number;
+}
+
+/**
+ * around the middle of the orbit, y is down
+ */
+export interface IOrbit {
+    earth: IPoint;
+    moon: IPoint;
+    /**
+     * the closest point of the orbit
+     */
+    perigee: IPoint;
+    halfWidth: number;
+}
 
 /**
  * schematic drawing of the earth, the moon and the sunlight, seen from above the north pole of the earth, the sun always at the left
@@ -77,6 +106,17 @@ export class OrbitDiagramUtil {
         return { x: -Math.cos(angle * DEG) * radius, y: Math.sin(angle * DEG) * radius };
     }
 
+    /**
+     * the orbit around the middle of the diagram, an ellipse with the earth in one of its foci, towards the closest point
+     */
+    static toOrbit(phaseAngle: number, perigeeAngle: number, halfLength: number): IOrbit {
+        const angle = (phaseAngle - perigeeAngle) * DEG;
+        const earth = OrbitDiagramUtil.toPoint(perigeeAngle, ECCENTRICITY * halfLength);
+        const distance = halfLength * (1 - ECCENTRICITY ** 2) / (1 + ECCENTRICITY * Math.cos(angle));
+        const fromEarth = OrbitDiagramUtil.toPoint(phaseAngle, distance);
+        return { earth, moon: { x: earth.x + fromEarth.x, y: earth.y + fromEarth.y }, perigee: OrbitDiagramUtil.toPoint(perigeeAngle, halfLength), halfWidth: halfLength * Math.sqrt(1 - ECCENTRICITY ** 2) };
+    }
+
     static toRadius(width: number, height: number): number {
         return width === height ? RADIUS_SQUARE : RADIUS;
     }
@@ -88,7 +128,7 @@ export class OrbitDiagramUtil {
         const radius = OrbitDiagramUtil.toRadius(width, height);
         return {
             left: width - MARGIN - Math.max(CAPTION_WIDTH, (1 - SUN_TAIL) * radius),
-            bottom: MARGIN + FONT_SIZE * 0.75 + CAPTION_GAP + 2 * radius
+            bottom: MARGIN + FONT_SIZE * 0.75 + CAPTION_GAP + (1 + TICK_END) * radius
         };
     }
 
@@ -97,11 +137,14 @@ export class OrbitDiagramUtil {
      */
     static draw(context: CanvasRenderingContext2D, moonView: IMoonView, width: number, height: number): void {
 
-        const { phaseAngle, placeAngle, litPart, altitude, fromCenter } = moonView;
+        const { phaseAngle, perigeeAngle, placeAngle, litPart, altitude, fromCenter } = moonView;
         const visible = fromCenter || altitude >= 0;
         const radius = OrbitDiagramUtil.toRadius(width, height);
-        const moon = OrbitDiagramUtil.toPoint(phaseAngle, ORBIT * radius);
-        const place = fromCenter ? { x: 0, y: 0 } : OrbitDiagramUtil.toPoint(placeAngle, EARTH * radius);
+        const halfLength = ORBIT * radius;
+        const moonRadius = MOON * radius;
+        const { earth, moon, perigee, halfWidth } = OrbitDiagramUtil.toOrbit(phaseAngle, perigeeAngle, halfLength);
+        const onEarth = OrbitDiagramUtil.toPoint(placeAngle, EARTH * radius);
+        const place = fromCenter ? earth : { x: earth.x + onEarth.x, y: earth.y + onEarth.y };
 
         context.save();
         context.fillStyle = context.strokeStyle = LIGHT;
@@ -134,14 +177,24 @@ export class OrbitDiagramUtil {
         context.beginPath();
         // open where the moon is, which is see-through
         const gap = 2 * Math.asin(MOON / ORBIT / 2);
-        const moonAngle = Math.PI - phaseAngle * DEG;
-        context.arc(0, 0, ORBIT * radius, moonAngle + gap, moonAngle - gap + 2 * Math.PI);
+        const turn = Math.atan2(perigee.y, perigee.x);
+        const moonAngle = Math.atan2((moon.y * Math.cos(turn) - moon.x * Math.sin(turn)) / halfWidth, (moon.x * Math.cos(turn) + moon.y * Math.sin(turn)) / halfLength);
+        context.ellipse(0, 0, halfLength, halfWidth, turn, moonAngle + gap, moonAngle - gap + 2 * Math.PI);
         context.setLineDash(ORBIT_DASH);
         context.stroke();
         context.setLineDash([]);
 
-        OrbitDiagramUtil.drawBody(context, 0, 0, EARTH * radius);
-        OrbitDiagramUtil.drawBody(context, moon.x, moon.y, MOON * radius);
+        // the closest point, from the edge of the moon while it is there
+        const aside = Math.hypot(moon.x - perigee.x, moon.y - perigee.y);
+        const from = halfLength + Math.sqrt(Math.max(0, moonRadius ** 2 - aside ** 2));
+        context.globalAlpha = 0.9;
+        context.beginPath();
+        context.moveTo(Math.cos(turn) * from, Math.sin(turn) * from);
+        context.lineTo(Math.cos(turn) * TICK_END * radius, Math.sin(turn) * TICK_END * radius);
+        context.stroke();
+
+        OrbitDiagramUtil.drawBody(context, earth.x, earth.y, EARTH * radius);
+        OrbitDiagramUtil.drawBody(context, moon.x, moon.y, moonRadius);
 
         // dotted while the earth is in the way, the moon is drawn too close for the line itself to show it
         context.strokeStyle = context.fillStyle = ACCENT;
@@ -150,7 +203,7 @@ export class OrbitDiagramUtil {
         context.beginPath();
         context.moveTo(place.x, place.y);
         // up to the edge of the moon
-        const share = 1 - MOON * radius / Math.hypot(moon.x - place.x, moon.y - place.y);
+        const share = 1 - moonRadius / Math.hypot(moon.x - place.x, moon.y - place.y);
         context.lineTo(place.x + (moon.x - place.x) * share, place.y + (moon.y - place.y) * share);
         context.stroke();
         context.setLineDash([]);
