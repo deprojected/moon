@@ -3,20 +3,15 @@ import { RefObject, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ICaptureApi } from '../types/ICaptureApi';
 import { CaptureFrameUtil } from '../utils/CaptureFrameUtil';
-import { EclipseUtil } from '../utils/EclipseUtil';
 import { FONT_FAMILY } from '../utils/FontUtil';
 import { ISequence, SequenceUtil } from '../utils/SequenceUtil';
 import { ISettings } from '../utils/SettingsUtil';
 import { ACCENT, PANEL_TEXT_DIM } from '../utils/ThemeUtil';
-import { TimeUtil } from '../utils/TimeUtil';
 import { Pane, PaneInstantField, PaneLabel, PaneNote, PaneNumberField, PaneRow, PaneSection, PaneSelect, PaneSlider } from './PaneUi';
 
 interface ICapturePanelProps {
   instant: number;
-  /**
-   * whether there is an eclipse at the instant
-   */
-  eclipsed: boolean;
+  sequence: ISequence;
   settings: ISettings;
   captureRef: RefObject<ICaptureApi | undefined>;
   /**
@@ -33,6 +28,7 @@ interface ICapturePanelProps {
   footerTarget: HTMLElement | null;
   handleProgress: (progress: number | undefined) => void;
   handleInstant: (instant: number) => void;
+  handleSequence: (changes: Partial<ISequence>) => void;
   handleSettings: (changes: Partial<ISettings>) => void;
 }
 
@@ -47,38 +43,20 @@ const MONO_SX = { fontFamily: FONT_FAMILY, fontSize: '13px', color: PANEL_TEXT_D
  */
 const CapturePanelComponent = (props: ICapturePanelProps) => {
 
-  const { instant, eclipsed, settings, captureRef, ready, progress, footerTarget, handleProgress, handleInstant, handleSettings } = props;
+  const { instant, sequence, settings, captureRef, ready, progress, footerTarget, handleProgress, handleInstant, handleSequence, handleSettings } = props;
 
-  // a day from now on at first
-  const [sequence, setSequence] = useState<ISequence>(() => {
-    const start = Math.floor(instant / TimeUtil.MILLISECONDS_PER_MINUTE) * TimeUtil.MILLISECONDS_PER_MINUTE;
-    return { start, end: start + TimeUtil.MILLISECONDS_PER__DAY, frames: 300 };
-  });
   const [fps, setFps] = useState<number>(30);
   const [message, setMessage] = useState<string>();
-  const [preview, setPreview] = useState<number>(0);
 
   const { start, end, frames } = sequence;
-  const change = (changes: Partial<ISequence>) => setSequence(current => ({ ...current, ...changes }));
 
   const instants = useMemo(() => SequenceUtil.toInstants(sequence), [sequence]);
   const size = CaptureFrameUtil.toSize(settings.size);
   const count = instants.length;
   const last = Math.max(0, count - 1);
-  const frame = Math.min(preview, last);
+  const frame = SequenceUtil.toFrame(sequence, instant);
 
-  const showFrame = (index: number) => {
-    setPreview(index);
-    handleInstant(instants[index]);
-  };
-
-  const handleEclipse = () => {
-    const eclipse = EclipseUtil.toEclipseAt(instant);
-    if (eclipse) {
-      change({ start: eclipse.start, end: eclipse.end });
-      setPreview(0);
-    }
-  };
+  const showFrame = (index: number) => handleInstant(instants[index]);
 
   const handleRender = async () => {
     setMessage(undefined);
@@ -123,17 +101,14 @@ const CapturePanelComponent = (props: ICapturePanelProps) => {
       </PaneRow>
 
       <PaneSection title="range of time (UTC)" />
-      <PaneRow><PaneLabel>start</PaneLabel><PaneInstantField label="start of the video in UTC" value={start} onChange={value => change({ start: value })} /></PaneRow>
-      <PaneRow><PaneLabel>end</PaneLabel><PaneInstantField label="end of the video in UTC" value={end} onChange={value => change({ end: value })} /></PaneRow>
+      <PaneRow><PaneLabel>start</PaneLabel><PaneInstantField label="start of the video in UTC" value={start} onChange={value => handleSequence({ start: value })} /></PaneRow>
+      <PaneRow><PaneLabel>end</PaneLabel><PaneInstantField label="end of the video in UTC" value={end} onChange={value => handleSequence({ end: value })} /></PaneRow>
 
-      <PaneRow>
-        <Button fullWidth disabled={!eclipsed} onClick={handleEclipse}>{eclipsed ? 'the whole eclipse' : 'the whole eclipse: pick one under View'}</Button>
-      </PaneRow>
 
       <PaneSection title="video" />
       <PaneRow>
         <PaneLabel title="number of frames in the video, spread evenly over the range of time">frames</PaneLabel>
-        <PaneNumberField label="number of frames" value={frames} min={2} max={SequenceUtil.MAX_FRAMES} decimals={0} width={100} onChange={value => change({ frames: value })} />
+        <PaneNumberField label="number of frames" value={frames} min={2} max={SequenceUtil.MAX_FRAMES} decimals={0} width={100} onChange={value => handleSequence({ frames: value })} />
         <Box component="span" sx={{ color: PANEL_TEXT_DIM, fontSize: '13px' }}>in total</Box>
       </PaneRow>
       <PaneRow>

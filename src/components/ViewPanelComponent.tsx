@@ -18,6 +18,10 @@ interface IViewPanelProps {
   cameraView: CameraView;
   handleInstant: (instant: number) => void;
   handleSettings: (changes: Partial<ISettings>) => void;
+  /**
+   * takes over a range of time for a video, the capture tab opens
+   */
+  handleCapture: (start: number, end: number) => void;
 }
 
 const STEPS = [
@@ -28,6 +32,7 @@ const STEPS = [
 ];
 
 const ECLIPSE_YEARS = 10;
+const ECLIPSE_BUTTON_SX = { flex: 1, px: 0, flexDirection: 'column', lineHeight: 1.3 };
 
 const toPeriodText = ({ start, end }: IPeriod) => `${FrameInfoUtil.toTime(start).time} to ${FrameInfoUtil.toTime(end).time}`;
 
@@ -39,7 +44,7 @@ const toPeriodText = ({ start, end }: IPeriod) => `${FrameInfoUtil.toTime(start)
  */
 const ViewPanelComponent = (props: IViewPanelProps) => {
 
-  const { instant, moonView, settings, cameraView, handleInstant, handleSettings } = props;
+  const { instant, moonView, settings, cameraView, handleInstant, handleSettings, handleCapture } = props;
   const { observer, viewUp, viewFrom } = settings;
   const center = viewFrom === 'center';
   const distance = Math.round(moonView.distanceKm).toLocaleString('en-US');
@@ -116,9 +121,12 @@ const ViewPanelComponent = (props: IViewPanelProps) => {
       {eclipse ? <>
         <PaneRow gap="6px">
           {([['start', eclipse.start], ['maximum', eclipse.maximum], ['end', eclipse.end]] as const).map(([label, at]) =>
-            <Button key={label} title={`go to the ${label} of the eclipse`} sx={{ flex: 1, px: 0, flexDirection: 'column', lineHeight: 1.3 }} onClick={() => handleInstant(at)}>
+            <Button key={label} title={`go to the ${label} of the eclipse`} sx={ECLIPSE_BUTTON_SX} onClick={() => handleInstant(at)}>
               <Box component="span" sx={{ fontSize: '11px', color: PANEL_TEXT_DIM }}>{label}</Box>{FrameInfoUtil.toTime(at).time}
             </Button>)}
+          <Button title="take the time from the start to the end of the eclipse for a video in the capture tab" sx={ECLIPSE_BUTTON_SX} onClick={() => handleCapture(eclipse.start, eclipse.end)}>
+            <Box component="span" sx={{ fontSize: '11px', color: PANEL_TEXT_DIM }}>apply to</Box>capture ›
+          </Button>
         </PaneRow>
         <PaneNote>
           {eclipse.partial ? `In the full shadow from ${toPeriodText(eclipse.partial)}${eclipse.total ? `, total from ${toPeriodText(eclipse.total)}` : ''} UTC.` : 'Only in the half shadow, which is hardly seen.'}

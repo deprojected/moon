@@ -8,7 +8,7 @@ Before you call a change done, run `npm test` and `npm run build` (type check, l
 ## Architecture
 
 ```
-main.tsx → App.tsx                 (owns the state: instant, settings, panel, progress of a render; keys f, p, h)
+main.tsx → App.tsx                 (owns the state: instant, settings, range of time of a video, panel, progress of a render; keys f, p, h)
             ├─ SceneComponent      (<Canvas>, frameloop "demand")
             │   ├─ MoonComponent   (loads the maps, then GlobeComponent and SunCompoment)
             │   ├─ ControlsComponent  (orbit, attached to CameraView)

@@ -51,6 +51,7 @@ const HelpComponent = () => (
     <PaneNote>
       The moon passes through the shadow of the earth, whose place and size are calculated. In the half shadow (penumbra) the earth covers a part of the sun, in the full shadow (umbra) all of it.
       The red light there is bent around the earth by its atmosphere. Its color is an estimate, as it depends on dust and clouds, and it is drawn much brighter than it is, so it can be seen beside the sunlit part.
+      "apply to capture ›" in the View tab takes the time of the eclipse for a video and opens the Capture tab.
     </PaneNote>
     <PaneSection title="sources" />
     <PaneNote>

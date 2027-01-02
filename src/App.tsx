@@ -16,6 +16,7 @@ import { EarthUtil } from './utils/EarthUtil';
 import { FONT_FAMILY } from './utils/FontUtil';
 import { LoadProgress } from './utils/LoadProgress';
 import { MoonViewUtil } from './utils/MoonViewUtil';
+import { ISequence } from './utils/SequenceUtil';
 import { ISettings, SettingsUtil } from './utils/SettingsUtil';
 import { PHONE_QUERY, ThemeUtil } from './utils/ThemeUtil';
 import { TimeUtil } from './utils/TimeUtil';
@@ -30,6 +31,13 @@ function App() {
 
   const [instant, setInstant] = useState<number>(() => Date.now());
   const [settings, setSettings] = useState<ISettings>(() => SettingsUtil.load());
+  /**
+   * the range of time of a video, a day from now on at first
+   */
+  const [sequence, setSequence] = useState<ISequence>(() => {
+    const start = Math.floor(instant / TimeUtil.MILLISECONDS_PER_MINUTE) * TimeUtil.MILLISECONDS_PER_MINUTE;
+    return { start, end: start + TimeUtil.MILLISECONDS_PER__DAY, frames: 300 };
+  });
   const [cameraView] = useState(() => new CameraView());
   const home = useSyncExternalStore(cameraView.subscribe, () => cameraView.getState().home);
   const turned = useSyncExternalStore(cameraView.subscribe, () => cameraView.getState().turned);
@@ -56,9 +64,14 @@ function App() {
   useEffect(() => SettingsUtil.save(settings), [settings]);
 
   const handleSettings = (changes: Partial<ISettings>) => setSettings(current => ({ ...current, ...changes }));
+  const handleSequence = (changes: Partial<ISequence>) => setSequence(current => ({ ...current, ...changes }));
   const handleTab = (next: TPanelTab) => {
     setTab(next);
     setOpen(true);
+  };
+  const handleCapture = (start: number, end: number) => {
+    handleSequence({ start, end });
+    handleTab('capture');
   };
   const handlePicture = useCallback(() => {
     captureRef.current?.savePicture(size).catch(error => console.error('the picture could not be saved', error));
@@ -109,11 +122,11 @@ function App() {
         handlePicture={handlePicture}
         handleInset={setInset}
         panes={{
-          view: <ViewPanelComponent instant={instant} moonView={moonView} settings={settings} cameraView={cameraView} handleInstant={setInstant} handleSettings={handleSettings} />,
+          view: <ViewPanelComponent instant={instant} moonView={moonView} settings={settings} cameraView={cameraView} handleInstant={setInstant} handleSettings={handleSettings} handleCapture={handleCapture} />,
           style: <StylePanelComponent settings={settings} handleSettings={handleSettings} />,
           capture: <CapturePanelComponent
             instant={instant}
-            eclipsed={moonView.shadow?.eclipse !== undefined}
+            sequence={sequence}
             settings={settings}
             captureRef={captureRef}
             ready={ready}
@@ -121,6 +134,7 @@ function App() {
             footerTarget={footerTarget}
             handleProgress={setProgress}
             handleInstant={setInstant}
+            handleSequence={handleSequence}
             handleSettings={handleSettings}
           />,
           help: <HelpComponent />

@@ -20,4 +20,12 @@ describe('SequenceUtil', () => {
         expect(SequenceUtil.toInstants({ start: START, end: START - 1, frames: 100 })).toEqual([]);
     });
 
+    it('finds the frame of an instant', () => {
+        const sequence = { start: 1000, end: 8777, frames: 301 };
+        SequenceUtil.toInstants(sequence).forEach((instant, i) => expect(SequenceUtil.toFrame(sequence, instant)).toBe(i));
+        expect(SequenceUtil.toFrame(sequence, 0)).toBe(0);
+        expect(SequenceUtil.toFrame(sequence, 9999)).toBe(300);
+        expect(SequenceUtil.toFrame({ ...sequence, end: 0 }, 2000)).toBe(0);
+    });
+
 });

@@ -34,6 +34,16 @@ export class SequenceUtil {
     }
 
     /**
+     * the frame closest to an instant, the first or the last one for an instant outside the range
+     */
+    static toFrame({ start, end, frames }: ISequence, instant: number): number {
+        if (end <= start || frames < 2) {
+            return 0;
+        }
+        return Math.round(Math.max(0, Math.min(1, (instant - start) / (end - start))) * (frames - 1));
+    }
+
+    /**
      * name of a file without its ending, i.e. moon_20270101-180000, local time
      */
     static toFileName(date: Date): string {
