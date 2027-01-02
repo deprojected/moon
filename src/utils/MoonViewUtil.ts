@@ -1,6 +1,6 @@
 import { Apsis, ApsisKind, Body, EclipticGeoMoon, GeoMoon, GeoVector, HourAngle, MoonPhase, NextLunarApsis, Observer, ObserverVector, RotateVector, RotationAxis, SearchLunarApsis, Rotation_EQD_EQJ, Rotation_HOR_EQJ, KM_PER_AU, Vector } from "astronomy-engine";
 import { Matrix4, Vector3 } from "three";
-import { IMoonView } from "../types/IMoonView";
+import { IEarthShadow, IMoonView } from "../types/IMoonView";
 import { IObserver, TViewFrom, TViewUp } from "../types/IObserver";
 
 const DEG = Math.PI / 180;
@@ -13,6 +13,17 @@ const DAY_MILLIS = 86400000;
  * longer than any time between two perigees
  */
 const MAX_PERIGEE_DAYS = 30;
+
+const SUN_RADIUS_KM = 695700;
+/**
+ * with the part of the atmosphere that lets no light through, as astronomy-engine has it for the times of eclipses
+ */
+const EARTH_SHADOW_RADIUS_KM = 6459;
+const MOON_RADIUS_KM = 1737.4;
+/**
+ * the shadow is known from this distance to the edge of the moon on, about two hours before they meet
+ */
+const SHADOW_NEAR_KM = 7000;
 
 /**
  * the moon at its closest to the earth
@@ -54,7 +65,7 @@ export class MoonViewUtil {
         const fromCenter = from === 'center';
         const seen = fromCenter ? moon : fromObserver;
         const toObserver = seen.clone().negate().normalize();
-        const toSun = sun.sub(moon).normalize();
+        const toSun = sun.clone().sub(moon).normalize();
 
         // axes of the moon: x through the middle of the near side, z through the north pole
         const axis = RotationAxis(Body.Moon, date);
@@ -94,9 +105,37 @@ export class MoonViewUtil {
             phaseAngle: MoonPhase(date),
             perigeeAngle: MoonViewUtil.toPerigeeAngle(instant),
             placeAngle: HourAngle(Body.Sun, date, place) * 15,
-            litPart: (1 + toSun.dot(toObserver)) / 2
+            litPart: (1 + toSun.dot(toObserver)) / 2,
+            shadow: MoonViewUtil.toShadow(sun, moon, toScene)
         };
 
+    }
+
+    /**
+     * the cones of the earth's shadow cut where the moon is
+     * @param sun and moon from the center of the earth, in astronomical units
+     */
+    private static toShadow(sun: Vector3, moon: Vector3, toScene: (v: Vector3) => Vector3): IEarthShadow | undefined {
+        const axis = sun.clone().negate().normalize();
+        const behindEarth = moon.dot(axis);
+        if (behindEarth <= 0) {
+            return undefined;
+        }
+        const center = axis.clone().multiplyScalar(behindEarth).sub(moon).multiplyScalar(KM_PER_AU);
+        const length = 1 + behindEarth / sun.length();
+        const umbra = SUN_RADIUS_KM - length * (SUN_RADIUS_KM - EARTH_SHADOW_RADIUS_KM);
+        const penumbra = length * (SUN_RADIUS_KM + EARTH_SHADOW_RADIUS_KM) - SUN_RADIUS_KM;
+        const distance = center.length();
+        if (distance > penumbra + MOON_RADIUS_KM + SHADOW_NEAR_KM) {
+            return undefined;
+        }
+        return {
+            center: toScene(center).divideScalar(1000),
+            axis: toScene(axis),
+            umbra: umbra / 1000,
+            penumbra: penumbra / 1000,
+            eclipse: distance < umbra - MOON_RADIUS_KM ? 'total' : distance < umbra + MOON_RADIUS_KM ? 'partial' : distance < penumbra + MOON_RADIUS_KM ? 'penumbral' : undefined
+        };
     }
 
     /**

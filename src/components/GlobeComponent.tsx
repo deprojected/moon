@@ -29,6 +29,11 @@ function GlobeComponent(props: IMoonViewProps & IReliefProps & IMapsProps) {
         invalidate();
     }, [uniforms, maps, exaggeration, invalidate]);
 
+    useLayoutEffect(() => {
+        MoonShaderUtil.setShadow(uniforms, moonView);
+        invalidate();
+    }, [uniforms, moonView, invalidate]);
+
     return (
         <group quaternion={quaternion} scale={scale}>
             {

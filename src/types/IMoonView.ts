@@ -1,5 +1,33 @@
 import { Matrix4, Vector3 } from "three";
 
+export type TEclipse = 'penumbral' | 'partial' | 'total';
+
+/**
+ * the shadow of the earth where the moon is, in the scene's units of 1000 km, for a moon at its own size
+ */
+export interface IEarthShadow {
+  /**
+   * from the center of the moon to the middle of the shadow, in the scene
+   */
+  center: Vector3;
+  /**
+   * unit vector along the shadow, away from the sun, in the scene
+   */
+  axis: Vector3;
+  /**
+   * radius of the full shadow, where the earth covers the whole sun
+   */
+  umbra: number;
+  /**
+   * outer radius of the half shadow, where it covers a part of it
+   */
+  penumbra: number;
+  /**
+   * how deep the moon is in it now, undefined while it is only close
+   */
+  eclipse?: TEclipse;
+}
+
 /**
  * the moon as seen by an observer at an instant
  */
@@ -52,4 +80,8 @@ export interface IMoonView {
    * lit part of the disc the observer sees, 0 to 1
    */
   litPart: number;
+  /**
+   * undefined while the moon is far from it, as it is most of the time
+   */
+  shadow?: IEarthShadow;
 }
