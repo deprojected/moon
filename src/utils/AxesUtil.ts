@@ -10,9 +10,9 @@ export interface IAxis {
     name: string;
     lines: TLine[];
     /**
-     * where the name is written, beside a steep line or above a flat one, undefined while that is behind the moon
+     * the place on the line where the name is written along it, and its angle, clockwise in radians, undefined while that is behind the moon
      */
-    label?: { x: number, y: number, beside: boolean };
+    label?: { x: number, y: number, angle: number };
 }
 
 /**
@@ -37,7 +37,7 @@ const COLOR = 'rgb(230, 230, 230)';
 const ALPHA = 0.45;
 const DASH = [5, 5];
 const FONT_SIZE = 13;
-const TEXT_GAP = 7;
+const TEXT_GAP = 6;
 
 /**
  * two lines through the center of the moon for a sense of direction once the view is turned: to the earth, where the observer is, and to what is up there
@@ -62,7 +62,7 @@ export class AxesUtil {
             const clear = ahead.flat().find(({ x, y }) => Math.hypot(x - middle.x, y - middle.y) >= LABEL_CLEAR * discRadius);
             const isInside = clear && clear.x > LABEL_MARGIN && clear.x < width - LABEL_MARGIN && clear.y > LABEL_MARGIN && clear.y < height - LABEL_MARGIN;
             const at = isInside ? clear : tip;
-            return at && { ...at, beside: Math.abs(at.y - middle.y) > Math.abs(at.x - middle.x) };
+            return at && { ...at, angle: AxesUtil.toTextAngle(at.x - middle.x, at.y - middle.y) };
         };
         const toAxis = (name: string, direction: Vector3, from: number, to: number): IAxis => {
             // the part inside the moon is hidden by it, as what is behind it
@@ -79,6 +79,16 @@ export class AxesUtil {
         return [toAxis('earth', EARTH, -END, EARTH_END), toAxis('up', UP, 1, END)];
     }
 
+    /**
+     * the angle of a text along a line, never upside down, upwards on an upright line
+     */
+    static toTextAngle(x: number, y: number): number {
+        const angle = Math.atan2(y, x);
+        // a little beyond upright, so the text does not turn over with the last digit
+        const limit = Math.PI / 2 - 0.02;
+        return angle > limit ? angle - Math.PI : angle < limit - Math.PI ? angle + Math.PI : angle;
+    }
+
     static draw(context: CanvasRenderingContext2D, axes: IAxis[]): void {
         context.save();
         context.strokeStyle = context.fillStyle = COLOR;
@@ -86,6 +96,7 @@ export class AxesUtil {
         context.lineWidth = 1;
         context.setLineDash(DASH);
         context.font = `${FONT_SIZE}px ${HUD_FONT_FAMILY}`;
+        context.textAlign = 'center';
         axes.forEach(({ name, lines, label }) => {
             lines.forEach(line => {
                 context.beginPath();
@@ -93,8 +104,11 @@ export class AxesUtil {
                 context.stroke();
             });
             if (label) {
-                context.textAlign = label.beside ? 'left' : 'center';
-                context.fillText(name, label.beside ? label.x + TEXT_GAP : label.x, label.beside ? label.y + FONT_SIZE / 3 : label.y - TEXT_GAP);
+                context.save();
+                context.translate(label.x, label.y);
+                context.rotate(label.angle);
+                context.fillText(name, 0, -TEXT_GAP);
+                context.restore();
             }
         });
         context.restore();

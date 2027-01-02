@@ -23,6 +23,15 @@ describe('AxesUtil', () => {
         up.lines.flat().forEach(({ y }) => expect(y).toBeGreaterThan(0));
     });
 
+    it('writes along the lines, never upside down', () => {
+        const toDegrees = (x: number, y: number) => AxesUtil.toTextAngle(x, y) * 180 / Math.PI;
+        expect(toDegrees(1, 0)).toBeCloseTo(0);
+        expect(toDegrees(-1, 0)).toBeCloseTo(0);
+        expect(toDegrees(-1, 1)).toBeCloseTo(-45);
+        // y is down; upwards on upright lines, whichever side they lean to by a trace
+        [[1e-12, -1], [-1e-12, -1], [1e-12, 1], [-1e-12, 1]].forEach(([x, y]) => expect(toDegrees(x, y)).toBeCloseTo(-90));
+    });
+
     it('hides the earth behind the moon', () => {
         const [earth] = toAxes(100, 0, 0);
         expect(earth.label).toBeUndefined();
