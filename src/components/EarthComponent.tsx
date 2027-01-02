@@ -44,13 +44,23 @@ const EarthScene = ({ observer, centerCount, handlePlace }: IEarthProps) => {
     controls.enablePan = false;
     controls.minDistance = MIN_DISTANCE;
     controls.maxDistance = DISTANCE;
+    let dragging = false;
+    const before = camera.position.clone();
     const handleChange = () => {
+      if (dragging) {
+        // the controls turn by the same angle at any latitude, which is hardly any ground near the poles
+        camera.position.copy(EarthUtil.toFollowing(before, camera.position));
+        camera.lookAt(0, 0, 0);
+      }
+      before.copy(camera.position);
       const current = camera.position.length();
       // the ground follows the pointer, also close by
       controls.rotateSpeed = (current - 1) * Math.tan(FOV * Math.PI / 360) / Math.PI;
       setDistance(current);
       invalidate();
     };
+    controls.addEventListener('start', () => dragging = true);
+    controls.addEventListener('end', () => dragging = false);
     controls.addEventListener('change', handleChange);
     controlsRef.current = controls;
     handleChange();

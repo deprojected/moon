@@ -21,4 +21,10 @@ describe('EarthUtil', () => {
         expect(EarthUtil.toText(64.15, -21.94)).toBe('64.15°N, 21.94°W');
     });
 
+    it.each([[0, 1], [60, 2], [-60, 2], [89, 10]])('widens a turn at latitude %d by %d', (lat, factor) => {
+        const turned = EarthUtil.toPlace(EarthUtil.toFollowing(EarthUtil.toPosition(lat, 178, 3), EarthUtil.toPosition(lat, 179, 3)));
+        expect(turned.lat).toBeCloseTo(lat, 1);
+        expect((turned.lon - 178 + 360) % 360).toBeCloseTo(factor, 1);
+    });
+
 });
