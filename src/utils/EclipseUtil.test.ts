@@ -55,12 +55,14 @@ describe('EclipseUtil', () => {
         });
     });
 
-    it('knows the eclipse going on, from its first to its last minute', () => {
+    it('knows the eclipse going on, from an hour before to an hour after it', () => {
         eclipses.forEach(eclipse => {
-            [eclipse.start, eclipse.maximum, eclipse.end].forEach(instant => expect(EclipseUtil.toEclipseAt(instant, eclipses)).toBe(eclipse));
+            [eclipse.start - 60 * MINUTE, eclipse.start, eclipse.maximum, eclipse.end, eclipse.end + 60 * MINUTE].forEach(instant => expect(EclipseUtil.toEclipseAt(instant, eclipses)).toBe(eclipse));
+            // the panel only searches while the shadow is near
+            [eclipse.start - 60 * MINUTE, eclipse.end + 60 * MINUTE].forEach(instant => expect(MoonViewUtil.toView(instant, PLACE, 'north').shadow).toBeDefined());
             expect(Math.abs(EclipseUtil.toEclipseAt(eclipse.maximum)!.maximum - eclipse.maximum)).toBeLessThanOrEqual(MINUTE);
-            expect(EclipseUtil.toEclipseAt(eclipse.start - 2 * MINUTE, eclipses)).toBeUndefined();
-            expect(EclipseUtil.toEclipseAt(eclipse.end + 2 * MINUTE, eclipses)).toBeUndefined();
+            expect(EclipseUtil.toEclipseAt(eclipse.start - 62 * MINUTE, eclipses)).toBeUndefined();
+            expect(EclipseUtil.toEclipseAt(eclipse.end + 62 * MINUTE, eclipses)).toBeUndefined();
         });
     });
 

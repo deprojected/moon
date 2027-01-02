@@ -57,8 +57,8 @@ const ViewPanelComponent = (props: IViewPanelProps) => {
 
   // those to come, from today on, whatever instant is shown
   const [eclipses] = useState(() => EclipseUtil.toEclipses(Date.now() - TimeUtil.MILLISECONDS_PER__DAY, Date.now() + ECLIPSE_YEARS * 365.25 * TimeUtil.MILLISECONDS_PER__DAY));
-  const eclipsed = moonView.shadow?.eclipse !== undefined;
-  const eclipse = useMemo(() => eclipsed ? EclipseUtil.toEclipseAt(instant, eclipses) : undefined, [eclipsed, instant, eclipses]);
+  const shadowNear = moonView.shadow !== undefined;
+  const eclipse = useMemo(() => shadowNear ? EclipseUtil.toEclipseAt(instant, eclipses) : undefined, [shadowNear, instant, eclipses]);
   // another one is listed while it is shown
   const listed = !eclipse || eclipses.includes(eclipse) ? eclipses : [eclipse, ...eclipses];
 

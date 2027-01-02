@@ -30,6 +30,8 @@ export interface IEclipse extends IPeriod {
     total?: IPeriod;
 }
 
+const AROUND = TimeUtil.MILLISECONDS_PER_HOUR;
+
 const KINDS: Partial<Record<EclipseKind, TEclipse>> = {
     [EclipseKind.Penumbral]: 'penumbral',
     [EclipseKind.Partial]: 'partial',
@@ -57,11 +59,11 @@ export class EclipseUtil {
     }
 
     /**
-     * the eclipse going on at an instant
+     * the eclipse going on at an instant, or within an hour before and after it, so it stays chosen while the time is moved around it
      * @param known searched first, as the search ends a few ms earlier or later depending on where it begins, which may round to another minute
      */
     static toEclipseAt(instant: number, known: IEclipse[] = []): IEclipse | undefined {
-        const isOn = ({ start, end }: IEclipse) => instant >= start && instant <= end;
+        const isOn = ({ start, end }: IEclipse) => instant >= start - AROUND && instant <= end + AROUND;
         const eclipse = known.find(isOn) ?? EclipseUtil.toEclipse(SearchLunarEclipse(new Date(instant - TimeUtil.MILLISECONDS_PER__DAY)));
         return isOn(eclipse) ? eclipse : undefined;
     }
