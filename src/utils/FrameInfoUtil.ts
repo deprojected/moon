@@ -3,6 +3,7 @@ import { AxesUtil, IAxis } from "./AxesUtil";
 import { HUD_FONT_FAMILY } from "./FontUtil";
 import { OrbitDiagramUtil } from "./OrbitDiagramUtil";
 import { IShadowOutline } from "./ShadowOutlineUtil";
+import { SHADOW_COLOR } from "./ThemeUtil";
 
 /**
  * information drawn onto the picture
@@ -87,10 +88,6 @@ export const LABEL_GAP = 6;
  * the edges of the earth's shadow, longer than those of the orbit diagram
  */
 const SHADOW_DASH = [8, 6];
-/**
- * the copper red of the eclipsed moon, light enough to be seen on it
- */
-const SHADOW_COLOR = 'rgb(240, 138, 92)';
 const PENUMBRA_ALPHA = 0.5;
 
 const SIGNATURE = '@deprojected';

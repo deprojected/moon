@@ -5,6 +5,10 @@ import { FONT_FAMILY, UI_FONT_FAMILY } from "./FontUtil";
  * the colors of the panel, those of the globe app
  */
 export const ACCENT = '#e6c84a';
+/**
+ * of the lines of the earth's shadow: the copper red of the eclipsed moon, light enough to be seen on it
+ */
+export const SHADOW_COLOR = '#f08a5c';
 export const PANEL_BACKGROUND = 'rgba(26, 26, 24, 0.94)';
 export const PANEL_BORDER = '#33332f';
 export const PANEL_DIVIDER = '#2c2c29';

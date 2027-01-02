@@ -1,6 +1,6 @@
 import { IMoonView } from "../types/IMoonView";
 import { HUD_FONT_FAMILY } from "./FontUtil";
-import { ACCENT } from "./ThemeUtil";
+import { ACCENT, SHADOW_COLOR } from "./ThemeUtil";
 
 const DEG = Math.PI / 180;
 const LIGHT = 'rgb(230, 230, 230)';
@@ -56,6 +56,16 @@ const ECCENTRICITY = 0.125;
  * outer end of the tick at the closest point of the orbit
  */
 const TICK_END = 1.05;
+/**
+ * the shadow of the earth: where it ends at the right of the diagram, and half the width of the full and the half shadow there,
+ * the full one still wider than the moon, they get narrower and wider on the way by more than in nature
+ */
+const SHADOW_END = 1.1;
+const UMBRA_END = 0.12;
+const PENUMBRA_END = 0.3;
+const SHADOW_DASH = [4, 3];
+const UMBRA_ALPHA = 0.9;
+const PENUMBRA_ALPHA = 0.5;
 /**
  * where the arrows of the sunlight begin
  */
@@ -124,6 +134,17 @@ export class OrbitDiagramUtil {
         return { earth, moon: { x: earth.x + fromEarth.x, y: earth.y + fromEarth.y }, perigee: OrbitDiagramUtil.toPoint(perigeeAngle, halfLength), halfWidth: halfLength * Math.sqrt(1 - ECCENTRICITY ** 2) };
     }
 
+    /**
+     * the upper and the lower edge of the full and the half shadow, from the edge of the earth away from the sun
+     */
+    static toShadowEdges(earth: IPoint, radius: number): { umbra: [IPoint, IPoint][], penumbra: [IPoint, IPoint][] } {
+        const toEdges = (halfWidth: number) => [-1, 1].map((side): [IPoint, IPoint] => [
+            { x: earth.x, y: earth.y + side * EARTH * radius },
+            { x: SHADOW_END * radius, y: earth.y + side * halfWidth * radius }
+        ]);
+        return { umbra: toEdges(UMBRA_END), penumbra: toEdges(PENUMBRA_END) };
+    }
+
     static toRadius(width: number, height: number): number {
         return width === height ? RADIUS_SQUARE : RADIUS;
     }
@@ -144,7 +165,7 @@ export class OrbitDiagramUtil {
      */
     static draw(context: CanvasRenderingContext2D, moonView: IMoonView, width: number, height: number): void {
 
-        const { phaseAngle, perigeeAngle, placeAngle, altitude, fromCenter } = moonView;
+        const { phaseAngle, perigeeAngle, placeAngle, altitude, fromCenter, shadow } = moonView;
         const visible = fromCenter || altitude >= 0;
         const radius = OrbitDiagramUtil.toRadius(width, height);
         const halfLength = ORBIT * radius;
@@ -199,6 +220,22 @@ export class OrbitDiagramUtil {
         context.moveTo(Math.cos(turn) * from, Math.sin(turn) * from);
         context.lineTo(Math.cos(turn) * TICK_END * radius, Math.sin(turn) * TICK_END * radius);
         context.stroke();
+
+        // from above every full moon seems to be in the shadow, most pass above or below it: it is drawn only when it is there
+        if (shadow) {
+            context.save();
+            context.strokeStyle = SHADOW_COLOR;
+            context.setLineDash(SHADOW_DASH);
+            const { umbra, penumbra } = OrbitDiagramUtil.toShadowEdges(earth, radius);
+            ([[umbra, UMBRA_ALPHA], [penumbra, PENUMBRA_ALPHA]] as const).forEach(([edges, alpha]) => edges.forEach(([start, end]) => {
+                context.globalAlpha = alpha * shadow.nearness;
+                context.beginPath();
+                context.moveTo(start.x, start.y);
+                context.lineTo(end.x, end.y);
+                context.stroke();
+            }));
+            context.restore();
+        }
 
         OrbitDiagramUtil.drawBody(context, earth.x, earth.y, EARTH * radius);
         OrbitDiagramUtil.drawBody(context, moon.x, moon.y, moonRadius);

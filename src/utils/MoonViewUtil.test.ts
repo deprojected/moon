@@ -138,6 +138,17 @@ describe('MoonViewUtil', () => {
 
     });
 
+    it('has the shadow of the earth come closer steadily before an eclipse', () => {
+        const toNearness = (time: string) => MoonViewUtil.toView(Date.parse(`2028-12-31T${time}:00Z`), GREENWICH, 'north').shadow?.nearness;
+        // the half shadow reaches the moon at 14:03
+        expect(toNearness('10:00')).toBeUndefined();
+        expect(toNearness('13:00')).toBeGreaterThan(0);
+        expect(toNearness('13:00')).toBeLessThan(toNearness('13:45')!);
+        expect(toNearness('13:45')).toBeLessThan(1);
+        expect(toNearness('14:10')).toBe(1);
+        expect(toNearness('16:52')).toBe(1);
+    });
+
     describe('the closest point of the orbit', () => {
 
         const HOUR = 3600000;

@@ -23,6 +23,10 @@ export interface IEarthShadow {
    */
   penumbra: number;
   /**
+   * 1 while it is on the moon, down to 0 where it is too far away to be given
+   */
+  nearness: number;
+  /**
    * how deep the moon is in it now, undefined while it is only close
    */
   eclipse?: TEclipse;

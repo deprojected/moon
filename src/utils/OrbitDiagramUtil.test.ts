@@ -33,8 +33,20 @@ describe('OrbitDiagramUtil', () => {
         expect(Math.hypot(moon.x - perigee.x, moon.y - perigee.y)).toBeCloseTo(0);
     });
 
+    it('has the eclipsed moon in the full shadow, whichever way the orbit lies', () => {
+        [0, 90, 180, 270].forEach(perigeeAngle => {
+            const { earth, moon } = OrbitDiagramUtil.toOrbit(180, perigeeAngle, 84);
+            const { umbra, penumbra } = OrbitDiagramUtil.toShadowEdges(earth, 100);
+            const toY = ([start, end]: { x: number, y: number }[]) => start.y + (end.y - start.y) * (moon.x - start.x) / (end.x - start.x);
+            expect(toY(umbra[0])).toBeLessThan(moon.y - 9);
+            expect(toY(umbra[1])).toBeGreaterThan(moon.y + 9);
+            expect(toY(penumbra[0])).toBeLessThan(toY(umbra[0]));
+            expect(toY(penumbra[1])).toBeGreaterThan(toY(umbra[1]));
+        });
+    });
+
     it('names the eclipse instead of the phase while there is one', () => {
-        const shadow = { center: new Vector3(), axis: new Vector3(1, 0, 0), umbra: 4.6, penumbra: 8.2 };
+        const shadow = { center: new Vector3(), axis: new Vector3(1, 0, 0), umbra: 4.6, penumbra: 8.2, nearness: 1 };
         expect(OrbitDiagramUtil.toCaption({ phaseAngle: 180, litPart: 1, shadow: { ...shadow, eclipse: 'total' } })).toBe('total eclipse');
         expect(OrbitDiagramUtil.toCaption({ phaseAngle: 180, litPart: 1, shadow })).toBe('full moon · 100 %');
     });

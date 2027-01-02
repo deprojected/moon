@@ -45,7 +45,7 @@ const HelpComponent = () => (
     <PaneNote>
       Earth and moon from above the north pole, with the sunlight coming from the left. The moon goes around counterclockwise in a month, the yellow dot, your location, in a day.
       The orbit is an ellipse, so the moon gets closer and larger, and farther and smaller; the tick marks its closest point. A full moon there is called a supermoon.
-      Sizes and distances are not to scale: the moon is 30 earth diameters away, and the earth is less than half as far off the middle of the orbit as drawn. Most full moons are no eclipse, as the moon passes above or below the shadow of the earth.
+      Sizes and distances are not to scale: the moon is 30 earth diameters away, and the earth is less than half as far off the middle of the orbit as drawn. Most full moons are no eclipse, as the moon passes above or below the shadow of the earth; the edges of the full and the half shadow are drawn around an eclipse only.
     </PaneNote>
     <PaneSection title="lunar eclipses" />
     <PaneNote>

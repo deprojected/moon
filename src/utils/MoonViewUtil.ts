@@ -134,6 +134,7 @@ export class MoonViewUtil {
             axis: toScene(axis),
             umbra: umbra / 1000,
             penumbra: penumbra / 1000,
+            nearness: Math.min(1, 1 - (distance - penumbra - MOON_RADIUS_KM) / SHADOW_NEAR_KM),
             eclipse: distance < umbra - MOON_RADIUS_KM ? 'total' : distance < umbra + MOON_RADIUS_KM ? 'partial' : distance < penumbra + MOON_RADIUS_KM ? 'penumbral' : undefined
         };
     }
