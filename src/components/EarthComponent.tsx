@@ -1,6 +1,6 @@
 import { Canvas, ThreeEvent, useThree } from '@react-three/fiber';
 import { useEffect, useRef, useState } from 'react';
-import { SRGBColorSpace, Texture, TextureLoader } from 'three';
+import { BufferGeometry, SRGBColorSpace, Texture, TextureLoader, Vector3 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/Addons.js';
 import { IObserver } from '../types/IObserver';
 import { AssetUtil } from '../utils/AssetUtil';
@@ -23,6 +23,18 @@ const FOV = 24;
  * a pointer that moved further than this (pixels) has turned the globe and does not pick a place
  */
 const CLICK_TOLERANCE = 4;
+/**
+ * the gray of the sea on the map, shown until the map is loaded
+ */
+const SEA = '#303030';
+/**
+ * the circles lie just above the globe, whose flat faces reach 0.0005 below its radius
+ */
+const CIRCLE_RADIUS = 1.002;
+/**
+ * a circle around the axis, turned and scaled to the parallel and the meridian of the place
+ */
+const CIRCLE = new BufferGeometry().setFromPoints(Array.from({ length: 256 }, (_, i) => new Vector3(Math.cos(i / 128 * Math.PI), 0, Math.sin(i / 128 * Math.PI))));
 
 const EarthScene = ({ observer, centerCount, handlePlace }: IEarthProps) => {
 
@@ -86,12 +98,22 @@ const EarthScene = ({ observer, centerCount, handlePlace }: IEarthProps) => {
   const marker = EarthUtil.toPosition(observer.lat, observer.lon, 1);
   // the same size on screen at any distance
   const markerSize = 0.008 * (distance - 1);
+  const lat = observer.lat * Math.PI / 180;
+  const parallelRadius = CIRCLE_RADIUS * Math.cos(lat);
 
   return <>
     <mesh onClick={handleClick}>
       <sphereGeometry args={[1, 96, 48]} />
-      {map ? <meshBasicMaterial key="map" map={map} toneMapped={false} /> : <meshBasicMaterial key="plain" color="#1d2a3a" />}
+      {map ? <meshBasicMaterial key="map" map={map} toneMapped={false} /> : <meshBasicMaterial key="plain" color={SEA} toneMapped={false} />}
     </mesh>
+    <lineLoop geometry={CIRCLE} position={[0, CIRCLE_RADIUS * Math.sin(lat), 0]} scale={parallelRadius}>
+      <lineBasicMaterial color={ACCENT} transparent opacity={0.85} toneMapped={false} />
+    </lineLoop>
+    <group rotation={[0, observer.lon * Math.PI / 180, 0]}>
+      <lineLoop geometry={CIRCLE} rotation={[Math.PI / 2, 0, 0]} scale={CIRCLE_RADIUS}>
+        <lineBasicMaterial color={ACCENT} transparent opacity={0.85} toneMapped={false} />
+      </lineLoop>
+    </group>
     <mesh position={marker} scale={markerSize}>
       <sphereGeometry args={[1.7, 24, 12]} />
       <meshBasicMaterial color="#1a1a18" toneMapped={false} />
@@ -105,7 +127,7 @@ const EarthScene = ({ observer, centerCount, handlePlace }: IEarthProps) => {
 };
 
 /**
- * a small globe to pick the observer's place: drag to turn, scroll to get closer, click to pick
+ * a small globe to pick the observer's place, with circles along its latitude and its meridian: drag to turn, scroll to get closer, click to pick
  */
 const EarthComponent = (props: IEarthProps) => (
   <div title="drag to turn, scroll to zoom, click to pick a place" style={{ height: '240px', cursor: 'crosshair', touchAction: 'none' }}>
