@@ -15,7 +15,7 @@ main.tsx → App.tsx                 (owns the state: instant, settings, panel, 
             │   └─ RenderComponent (draws the scene through the composer, the frame info over it, videos and pictures)
             └─ PanelComponent      (rail of tabs, header, footer, a bottom sheet on phones; after the globe app's)
                 ├─ ViewPanelComponent     (location with EarthComponent, time, camera)
-                ├─ StylePanelComponent    (relief, labels, orbit diagram)
+                ├─ StylePanelComponent    (relief, labels, outline of the earth's shadow, orbit diagram)
                 ├─ CapturePanelComponent  (size, range of time, preview, render)
                 └─ HelpComponent          (keep it and the README current, it holds the credits)
 ```
@@ -27,7 +27,7 @@ main.tsx → App.tsx                 (owns the state: instant, settings, panel, 
 - **Relief:** the 16-bit heightmap is decoded in a worker (`ReliefWorker`, `PngUtil`), as browsers reduce it to 8 bits. `MoonShaderUtil` takes normals from the slopes, and the sunlight the earth covers during an eclipse.
 - **Detail:** `DetailUtil` picks the maps, the mesh and the shadow map once: full, or light for touch devices and little memory, where the full ones (over 1 GB) crash the tab. Convert both sizes of a map when it changes.
 - **Loading:** `useMoonMaps` loads the color map first, the moon is shown smooth with it, then the relief (23 MB). `LoadProgress` carries the state to `LoadingComponent`; pictures and videos wait for the relief.
-- **Frame info:** `FrameInfoUtil` draws date, time, place, signature, names and the orbit diagram (`OrbitDiagramUtil`) on screen and into captured frames, in layout units (shorter side 800, see `CaptureFrameUtil`).
+- **Frame info:** `FrameInfoUtil` draws date, time, place, signature, names the edges of the earth's shadow (`ShadowOutlineUtil`) and the orbit diagram (`OrbitDiagramUtil`) on screen and into captured frames, in layout units (shorter side 800, see `CaptureFrameUtil`).
 - **Persistence:** `localStorage` key `moon.settings.v1`, `SettingsUtil.sanitize` must keep accepting what older versions stored.
 - **Assets:** always reference files in `public/` through `AssetUtil.url(path)`, it adds the base path. Nothing is fetched from third parties; credit any new source in the help and the README.
 

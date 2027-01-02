@@ -3,6 +3,7 @@ import { createRef, useEffect } from 'react';
 import { PCFSoftShadowMap } from 'three';
 
 import { ISceneProps } from '../types/ISceneProps';
+import { DISTANCE_MAX } from '../utils/CameraView';
 import ControlsComponent from './ControlsComponent';
 import MoonComponent from './MoonComponent';
 import RenderComponent, { FOV } from './RenderComponent';
@@ -44,7 +45,7 @@ const SceneComponent = (props: ISceneProps) => {
       frameloop="demand" // demand
       shadows={{ type: PCFSoftShadowMap, enabled: true, autoUpdate: true }}
       // camera={{ fov: 2.50, near: 80, far: 120 }}
-      camera={{ fov: FOV, near: 0.1, far: 200 }}
+      camera={{ fov: FOV, near: 0.1, far: 2 * DISTANCE_MAX }}
     >
 
       <MoonComponent moonView={moonView} exaggeration={exaggeration} loadProgress={loadProgress} />

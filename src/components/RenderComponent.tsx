@@ -11,6 +11,7 @@ import { LabelUtil } from '../utils/LabelUtil';
 import { MoonViewUtil } from '../utils/MoonViewUtil';
 import { OrbitDiagramUtil } from '../utils/OrbitDiagramUtil';
 import { SequenceUtil } from '../utils/SequenceUtil';
+import { ShadowOutlineUtil } from '../utils/ShadowOutlineUtil';
 import { VideoUtil } from '../utils/VideoUtil';
 
 export interface IRenderProps {
@@ -27,6 +28,10 @@ export interface IRenderProps {
    * whether the diagram of earth, moon and sunlight is shown
    */
   orbit: boolean;
+  /**
+   * whether the edges of the earth's shadow are shown while it is near the moon
+   */
+  shadowOutline: boolean;
   /**
    * size of the captured frames, their shape is marked on screen
    */
@@ -71,7 +76,7 @@ const nextPaint = () => new Promise<void>(resolve => {
  */
 const RenderComponent = (props: IRenderProps & IInstantProps & IMoonViewProps) => {
 
-  const { instant, moonView, place, names, labelStyle, orbit, frame, captureRef, handleInstant } = props;
+  const { instant, moonView, place, names, labelStyle, orbit, shadowOutline, frame, captureRef, handleInstant } = props;
   const { camera, gl, scene, size, viewport, invalidate } = useThree();
 
   const composerRef = useRef<EffectComposer | undefined>(undefined);
@@ -92,6 +97,7 @@ const RenderComponent = (props: IRenderProps & IInstantProps & IMoonViewProps) =
     view.aspect = aspect;
     view.fov = CaptureFrameUtil.toCameraFov(FOV, aspect, output);
     view.updateProjectionMatrix();
+    const { shadow } = current.moonView;
     context.save();
     context.scale(scale, scale);
     FrameInfoUtil.draw(context, {
@@ -99,7 +105,8 @@ const RenderComponent = (props: IRenderProps & IInstantProps & IMoonViewProps) =
       place: current.place,
       labels: current.names ? LabelUtil.toLabels(view, current.moonView, MoonViewUtil.toScale(current.moonView), width, height, current.labelStyle.size, current.orbit ? OrbitDiagramUtil.toCorner(width, height) : undefined) : [],
       labelStyle: current.labelStyle,
-      orbit: current.orbit ? current.moonView : undefined
+      orbit: current.orbit ? current.moonView : undefined,
+      shadow: current.shadowOutline && shadow ? ShadowOutlineUtil.toOutline(view, shadow, MoonViewUtil.toScale(current.moonView), width, height) : undefined
     }, width, height);
     context.restore();
   };
@@ -296,7 +303,7 @@ const RenderComponent = (props: IRenderProps & IInstantProps & IMoonViewProps) =
       waitingRef.current = undefined;
     }
     invalidate();
-  }, [instant, moonView, place, names, labelStyle, orbit, invalidate]);
+  }, [instant, moonView, place, names, labelStyle, orbit, shadowOutline, invalidate]);
 
   useFrame(() => {
 

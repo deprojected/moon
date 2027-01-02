@@ -17,7 +17,7 @@ interface IStylePanelProps {
  */
 const StylePanelComponent = ({ settings, handleSettings }: IStylePanelProps) => {
 
-  const { exaggeration, names, labelStyle, orbit } = settings;
+  const { exaggeration, names, labelStyle, orbit, shadowOutline } = settings;
   const { size, color, opacity } = labelStyle;
   const change = (changes: Partial<ILabelStyle>) => handleSettings({ labelStyle: { ...labelStyle, ...changes } });
 
@@ -55,6 +55,10 @@ const StylePanelComponent = ({ settings, handleSettings }: IStylePanelProps) => 
         <Button fullWidth disabled={!names || JSON.stringify(labelStyle) === JSON.stringify(DEFAULT_SETTINGS.labelStyle)} onClick={() => handleSettings({ labelStyle: DEFAULT_SETTINGS.labelStyle })}>reset the look of the labels</Button>
       </PaneRow>
       <PaneNote>Names on the night side of the moon are fainter.</PaneNote>
+
+      <PaneSection title="lunar eclipses" />
+      <PaneSwitch id="style-shadow" label="outline of the earth's shadow" title="dashed lines at the edges of the full and the half shadow" checked={shadowOutline} onChange={checked => handleSettings({ shadowOutline: checked })} />
+      <PaneNote>Shown while the shadow is near the moon, the edge of the half shadow is fainter. Zoom out to see more of it.</PaneNote>
 
       <PaneSection title="diagram" />
       <PaneSwitch id="style-orbit" label="orbit diagram" title="earth, moon and sunlight, in the upper right corner of the picture" checked={orbit} onChange={checked => handleSettings({ orbit: checked })} />

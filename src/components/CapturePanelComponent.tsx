@@ -3,6 +3,7 @@ import { RefObject, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ICaptureApi } from '../types/ICaptureApi';
 import { CaptureFrameUtil } from '../utils/CaptureFrameUtil';
+import { EclipseUtil } from '../utils/EclipseUtil';
 import { FONT_FAMILY } from '../utils/FontUtil';
 import { ISequence, SequenceUtil } from '../utils/SequenceUtil';
 import { ISettings } from '../utils/SettingsUtil';
@@ -12,6 +13,10 @@ import { Pane, PaneInstantField, PaneLabel, PaneNote, PaneNumberField, PaneRow, 
 
 interface ICapturePanelProps {
   instant: number;
+  /**
+   * whether there is an eclipse at the instant
+   */
+  eclipsed: boolean;
   settings: ISettings;
   captureRef: RefObject<ICaptureApi | undefined>;
   /**
@@ -42,7 +47,7 @@ const MONO_SX = { fontFamily: FONT_FAMILY, fontSize: '13px', color: PANEL_TEXT_D
  */
 const CapturePanelComponent = (props: ICapturePanelProps) => {
 
-  const { instant, settings, captureRef, ready, progress, footerTarget, handleProgress, handleInstant, handleSettings } = props;
+  const { instant, eclipsed, settings, captureRef, ready, progress, footerTarget, handleProgress, handleInstant, handleSettings } = props;
 
   // a day from now on at first
   const [sequence, setSequence] = useState<ISequence>(() => {
@@ -65,6 +70,14 @@ const CapturePanelComponent = (props: ICapturePanelProps) => {
   const showFrame = (index: number) => {
     setPreview(index);
     handleInstant(instants[index]);
+  };
+
+  const handleEclipse = () => {
+    const eclipse = EclipseUtil.toEclipseAt(instant);
+    if (eclipse) {
+      change({ start: eclipse.start, end: eclipse.end });
+      setPreview(0);
+    }
   };
 
   const handleRender = async () => {
@@ -112,6 +125,10 @@ const CapturePanelComponent = (props: ICapturePanelProps) => {
       <PaneSection title="range of time (UTC)" />
       <PaneRow><PaneLabel>start</PaneLabel><PaneInstantField label="start of the video in UTC" value={start} onChange={value => change({ start: value })} /></PaneRow>
       <PaneRow><PaneLabel>end</PaneLabel><PaneInstantField label="end of the video in UTC" value={end} onChange={value => change({ end: value })} /></PaneRow>
+
+      <PaneRow>
+        <Button fullWidth disabled={!eclipsed} onClick={handleEclipse}>{eclipsed ? 'the whole eclipse' : 'the whole eclipse: pick one under View'}</Button>
+      </PaneRow>
 
       <PaneSection title="video" />
       <PaneRow>

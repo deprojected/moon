@@ -6,6 +6,10 @@ const DEG = Math.PI / 180;
  */
 const HOME = new Vector3(-100, 0, 0);
 /**
+ * zoomed out this far the whole shadow of the earth is in the picture; the camera has to see beyond it
+ */
+export const DISTANCE_MAX = 800;
+/**
  * keeps the camera off the poles, where the azimuth is undefined
  */
 const ELEVATION_MAX = 89.9;

@@ -1,3 +1,4 @@
+import { Vector3 } from "three";
 import { OrbitDiagramUtil } from "./OrbitDiagramUtil";
 
 describe('OrbitDiagramUtil', () => {
@@ -30,6 +31,12 @@ describe('OrbitDiagramUtil', () => {
     it('has the moon at the tick at the perigee', () => {
         const { moon, perigee } = OrbitDiagramUtil.toOrbit(150, 150, 74);
         expect(Math.hypot(moon.x - perigee.x, moon.y - perigee.y)).toBeCloseTo(0);
+    });
+
+    it('names the eclipse instead of the phase while there is one', () => {
+        const shadow = { center: new Vector3(), axis: new Vector3(1, 0, 0), umbra: 4.6, penumbra: 8.2 };
+        expect(OrbitDiagramUtil.toCaption({ phaseAngle: 180, litPart: 1, shadow: { ...shadow, eclipse: 'total' } })).toBe('total eclipse');
+        expect(OrbitDiagramUtil.toCaption({ phaseAngle: 180, litPart: 1, shadow })).toBe('full moon · 100 %');
     });
 
 });

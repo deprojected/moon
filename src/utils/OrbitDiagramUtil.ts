@@ -89,6 +89,13 @@ export interface IOrbit {
 export class OrbitDiagramUtil {
 
     /**
+     * the phase and the lit part, which means nothing during an eclipse
+     */
+    static toCaption({ phaseAngle, litPart, shadow }: Pick<IMoonView, 'phaseAngle' | 'litPart' | 'shadow'>): string {
+        return shadow?.eclipse ? `${shadow.eclipse} eclipse` : `${OrbitDiagramUtil.toPhaseName(phaseAngle)} · ${Math.round(litPart * 100)} %`;
+    }
+
+    /**
      * @param phaseAngle of the moon, see IMoonView
      */
     static toPhaseName(phaseAngle: number): string {
@@ -137,7 +144,7 @@ export class OrbitDiagramUtil {
      */
     static draw(context: CanvasRenderingContext2D, moonView: IMoonView, width: number, height: number): void {
 
-        const { phaseAngle, perigeeAngle, placeAngle, litPart, altitude, fromCenter } = moonView;
+        const { phaseAngle, perigeeAngle, placeAngle, altitude, fromCenter } = moonView;
         const visible = fromCenter || altitude >= 0;
         const radius = OrbitDiagramUtil.toRadius(width, height);
         const halfLength = ORBIT * radius;
@@ -153,7 +160,7 @@ export class OrbitDiagramUtil {
 
         context.globalAlpha = 0.6;
         context.textAlign = 'right';
-        context.fillText(`${OrbitDiagramUtil.toPhaseName(phaseAngle)} · ${Math.round(litPart * 100)} %`, width - MARGIN, MARGIN + FONT_SIZE * 0.75);
+        context.fillText(OrbitDiagramUtil.toCaption(moonView), width - MARGIN, MARGIN + FONT_SIZE * 0.75);
 
         context.translate(width - MARGIN - radius, MARGIN + FONT_SIZE * 0.75 + CAPTION_GAP + radius);
 

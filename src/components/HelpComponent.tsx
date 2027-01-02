@@ -32,7 +32,7 @@ const HelpComponent = () => (
     <PaneSection title="tabs" />
     <Terms rows={[
       ['View', 'where the moon is viewed from (a location, click the globe or type it, or the earth\'s center), the time, the lunar eclipses to come and the camera'],
-      ['Style', 'the relief, the names of the maria and the orbit diagram'],
+      ['Style', 'the relief, the names of the maria, the outline of the earth\'s shadow and the orbit diagram'],
       ['Capture', 'videos of a range of time, encoded in the browser, and the size of pictures']
     ]} />
     <PaneSection title="daily wobble" />

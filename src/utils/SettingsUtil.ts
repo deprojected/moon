@@ -21,6 +21,10 @@ export interface ISettings {
      */
     orbit: boolean;
     /**
+     * whether the edges of the earth's shadow are drawn while it is near the moon
+     */
+    shadowOutline: boolean;
+    /**
      * size of captured frames, see CaptureFrameUtil.SIZES
      */
     size: string;
@@ -40,6 +44,7 @@ export const DEFAULT_SETTINGS: ISettings = {
     names: false,
     labelStyle: { size: 13, color: 0xe6e6e6, opacity: 0.9 },
     orbit: false,
+    shadowOutline: false,
     size: CaptureFrameUtil.DEFAULT_SIZE.id
 };
 
@@ -73,7 +78,7 @@ export class SettingsUtil {
      * anything unusable is replaced by its default
      */
     static sanitize(stored: unknown): ISettings {
-        const { observer, viewUp, viewFrom, exaggeration, names, labelStyle, orbit, size } = (stored ?? {}) as { [K in keyof ISettings]?: unknown };
+        const { observer, viewUp, viewFrom, exaggeration, names, labelStyle, orbit, shadowOutline, size } = (stored ?? {}) as { [K in keyof ISettings]?: unknown };
         const { lat, lon, height } = (observer ?? {}) as { [K in keyof IObserver]?: unknown };
         const label = (labelStyle ?? {}) as { [K in keyof ILabelStyle]?: unknown };
         const inRange = (value: unknown, min: number, max: number): value is number => typeof value === 'number' && value >= min && value <= max;
@@ -89,6 +94,7 @@ export class SettingsUtil {
                 opacity: inRange(label.opacity, 0, 1) ? label.opacity : DEFAULT_SETTINGS.labelStyle.opacity
             },
             orbit: orbit === true,
+            shadowOutline: shadowOutline === true,
             size: CaptureFrameUtil.toSize(typeof size === 'string' ? size : undefined).id
         };
     }

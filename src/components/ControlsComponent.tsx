@@ -2,7 +2,7 @@ import { useThree } from '@react-three/fiber';
 import { useEffect } from 'react';
 import { PerspectiveCamera } from 'three';
 import { OrbitControls } from 'three/examples/jsm/Addons.js';
-import { CameraView } from '../utils/CameraView';
+import { CameraView, DISTANCE_MAX } from '../utils/CameraView';
 
 const ControlsComponent = ({ cameraView }: { cameraView: CameraView }) => {
 
@@ -12,6 +12,7 @@ const ControlsComponent = ({ cameraView }: { cameraView: CameraView }) => {
 
     const controls = new OrbitControls(camera, gl.domElement);
     controls.enableDamping = false;
+    controls.maxDistance = DISTANCE_MAX;
     controls.addEventListener('change', () => {
       cameraView.update();
       invalidate();

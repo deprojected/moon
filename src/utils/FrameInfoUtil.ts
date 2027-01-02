@@ -1,6 +1,7 @@
 import { IMoonView } from "../types/IMoonView";
 import { HUD_FONT_FAMILY } from "./FontUtil";
 import { OrbitDiagramUtil } from "./OrbitDiagramUtil";
+import { IShadowOutline } from "./ShadowOutlineUtil";
 
 /**
  * information drawn onto the picture
@@ -17,6 +18,10 @@ export interface IFrameInfo {
      * drawn as a diagram of earth, moon and sunlight, undefined for none
      */
     orbit?: IMoonView;
+    /**
+     * edges of the earth's shadow, undefined for none
+     */
+    shadow?: IShadowOutline;
 }
 
 /**
@@ -73,6 +78,12 @@ const PLACE_RISE = 36;
 const PLACE_LETTER_SPACING = 0.5;
 export const LABEL_GAP = 6;
 
+/**
+ * the edges of the earth's shadow, longer than those of the orbit diagram
+ */
+const SHADOW_DASH = [8, 6];
+const PENUMBRA_ALPHA = 0.4;
+
 const SIGNATURE = '@deprojected';
 const CREDIT = 'NASA SVS, LRO';
 
@@ -114,6 +125,9 @@ export class FrameInfoUtil {
         context.strokeStyle = COLOR;
         context.textBaseline = 'alphabetic';
 
+        if (info.shadow) {
+            FrameInfoUtil.drawShadow(context, info.shadow, width, height, info.orbit ? OrbitDiagramUtil.toCorner(width, height) : undefined);
+        }
         info.labels.forEach(label => FrameInfoUtil.drawLabel(context, label, info.labelStyle, width, height));
         if (info.orbit) {
             OrbitDiagramUtil.draw(context, info.orbit, width, height);
@@ -148,6 +162,28 @@ export class FrameInfoUtil {
 
         context.restore();
 
+    }
+
+    private static drawShadow(context: CanvasRenderingContext2D, { umbra, penumbra }: IShadowOutline, width: number, height: number, corner?: { left: number, bottom: number }): void {
+        context.save();
+        if (corner) {
+            // the diagram has dashed lines of its own, all but its corner is drawn on
+            context.beginPath();
+            context.rect(0, 0, corner.left - LABEL_GAP, height);
+            context.rect(corner.left - LABEL_GAP, corner.bottom + LABEL_GAP, width, height);
+            context.clip();
+        }
+        context.lineWidth = 1.5;
+        context.setLineDash(SHADOW_DASH);
+        ([[umbra, ALPHA], [penumbra, PENUMBRA_ALPHA]] as const).forEach(([lines, alpha]) => {
+            context.globalAlpha = alpha;
+            lines.forEach(line => {
+                context.beginPath();
+                line.forEach(({ x, y }) => context.lineTo(x, y));
+                context.stroke();
+            });
+        });
+        context.restore();
     }
 
     private static drawLabel(context: CanvasRenderingContext2D, label: ILabel, style: ILabelStyle, width: number, height: number): void {
