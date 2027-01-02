@@ -1,5 +1,5 @@
 import { IMoonView } from "../types/IMoonView";
-import { DirectionUtil, IDirections } from "./DirectionUtil";
+import { AxesUtil, IAxis } from "./AxesUtil";
 import { HUD_FONT_FAMILY } from "./FontUtil";
 import { OrbitDiagramUtil } from "./OrbitDiagramUtil";
 import { IShadowOutline } from "./ShadowOutlineUtil";
@@ -24,9 +24,9 @@ export interface IFrameInfo {
      */
     shadow?: IShadowOutline;
     /**
-     * where up and the earth are in a turned view, undefined in the view from earth
+     * the directions to the earth and up in a turned view, undefined in the view from earth
      */
-    directions?: IDirections;
+    axes?: IAxis[];
 }
 
 /**
@@ -137,13 +137,12 @@ export class FrameInfoUtil {
         if (info.shadow) {
             FrameInfoUtil.drawShadow(context, info, info.shadow, width, height);
         }
+        if (info.axes) {
+            AxesUtil.draw(context, info.axes);
+        }
         info.labels.forEach(label => FrameInfoUtil.drawLabel(context, label, info.labelStyle, width, height));
         if (info.orbit) {
             OrbitDiagramUtil.draw(context, info.orbit, width, height);
-        }
-
-        if (info.directions) {
-            DirectionUtil.draw(context, info.directions);
         }
 
         const { date, time } = FrameInfoUtil.toTime(info.instant);
@@ -177,18 +176,14 @@ export class FrameInfoUtil {
 
     }
 
-    private static drawShadow(context: CanvasRenderingContext2D, { orbit, directions }: IFrameInfo, { umbra, penumbra }: IShadowOutline, width: number, height: number): void {
+    private static drawShadow(context: CanvasRenderingContext2D, { orbit }: IFrameInfo, { umbra, penumbra }: IShadowOutline, width: number, height: number): void {
         context.save();
-        // the diagrams have lines of their own, all but their corners is drawn on
+        // the diagram has lines of its own, all but its corner is drawn on
         context.beginPath();
         context.rect(0, 0, width, height);
         if (orbit) {
             const { left, bottom } = OrbitDiagramUtil.toCorner(width, height);
             context.rect(left - LABEL_GAP, 0, width - left + LABEL_GAP, bottom + LABEL_GAP);
-        }
-        if (directions) {
-            const { right, bottom } = DirectionUtil.toCorner();
-            context.rect(0, 0, right + LABEL_GAP, bottom + LABEL_GAP);
         }
         context.clip('evenodd');
         context.strokeStyle = SHADOW_COLOR;

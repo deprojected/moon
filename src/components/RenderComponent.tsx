@@ -4,8 +4,8 @@ import { MutableRefObject, useEffect, useRef } from 'react';
 import { HalfFloatType, PerspectiveCamera } from 'three';
 import { ICaptureApi, ICaptureJob } from '../types/ICaptureApi';
 import { IInstantProps, IMoonViewProps } from '../types/ISceneProps';
+import { AxesUtil } from '../utils/AxesUtil';
 import { CaptureFrameUtil, ICaptureSize } from '../utils/CaptureFrameUtil';
-import { DirectionUtil } from '../utils/DirectionUtil';
 import { loadFont } from '../utils/FontUtil';
 import { FrameInfoUtil, ILabelStyle } from '../utils/FrameInfoUtil';
 import { LabelUtil } from '../utils/LabelUtil';
@@ -108,10 +108,10 @@ const RenderComponent = (props: IRenderProps & IInstantProps & IMoonViewProps) =
     FrameInfoUtil.draw(context, {
       instant: current.instant,
       place: current.place,
-      labels: current.names ? LabelUtil.toLabels(view, current.moonView, MoonViewUtil.toScale(current.moonView), width, height, current.labelStyle.size, current.orbit ? OrbitDiagramUtil.toCorner(width, height) : undefined, current.turned ? DirectionUtil.toCorner() : undefined) : [],
+      labels: current.names ? LabelUtil.toLabels(view, current.moonView, MoonViewUtil.toScale(current.moonView), width, height, current.labelStyle.size, current.orbit ? OrbitDiagramUtil.toCorner(width, height) : undefined) : [],
       labelStyle: current.labelStyle,
       orbit: current.orbit ? current.moonView : undefined,
-      directions: current.turned ? DirectionUtil.toDirections(view) : undefined,
+      axes: current.turned ? AxesUtil.toAxes(view, MoonViewUtil.toScale(current.moonView), width, height) : undefined,
       shadow: current.shadowOutline && shadow ? ShadowOutlineUtil.toOutline(view, shadow, MoonViewUtil.toScale(current.moonView), width, height) : undefined
     }, width, height);
     context.restore();
